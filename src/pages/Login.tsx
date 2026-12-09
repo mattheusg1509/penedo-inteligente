@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { publicos } from "../data/catalogo";
 import Contorno from "../components/Contorno";
-import { Icone, Marca } from "../components/ui";
+import { BotaoTema, Icone, Marca } from "../components/ui";
 
 export default function Login() {
   const [email, setEmail] = useState(""); const [senha, setSenha] = useState(""); const [nome, setNome] = useState("");
@@ -25,15 +25,16 @@ export default function Login() {
         <Link to="/" className="logo"><Marca /><span>Penedo <b>Inteligente</b></span></Link>
         <div className="login-mapa"><Contorno geo={publicos.malha} w={480} h={380} /></div>
         <div>
-          <h2>Inteligência de dados para a gestão de Penedo</h2>
-          <p>Indicadores das secretarias e dados oficiais no mesmo lugar, com origem e auditoria de cada número.</p>
+          <h2>Os números da Prefeitura de Penedo num só lugar</h2>
+          <p>Dados das secretarias e dos órgãos oficiais, cada um com a origem e quem lançou.</p>
         </div>
       </aside>
       <main className="login-form">
+        <div className="canto-tema"><BotaoTema /></div>
         <form onSubmit={enviar} className="form-card">
           <Link to="/" className="voltar"><Icone n="seta" t={14} /> Voltar à página pública</Link>
           <h1>{modo === "entrar" ? "Entrar no painel" : "Criar acesso"}</h1>
-          <p className="sub">Acesso restrito a servidores autorizados.</p>
+          <p className="sub">Só para servidores da Prefeitura com acesso liberado.</p>
           {modo === "cadastrar" && <label>Nome<input value={nome} onChange={e => setNome(e.target.value)} required autoComplete="name" /></label>}
           <label>E-mail<input type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email" /></label>
           <label>Senha<input type="password" minLength={8} value={senha} onChange={e => setSenha(e.target.value)} required autoComplete={modo === "entrar" ? "current-password" : "new-password"} /></label>

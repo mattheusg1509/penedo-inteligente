@@ -1,110 +1,126 @@
-// Vitrine pública: retrato de Penedo com dados oficiais, cada número com fonte, período e data da coleta.
-import { useState } from "react";
-import { Link } from "react-router-dom";
+// Página pública: feita para quem não lida com dados no dia a dia.
+// 1) o retrato da cidade em 3 números  2) escolha um assunto  3) cada pergunta respondida com número + desenho + explicação
+// 4) como os números chegam aqui  5) o que significa cada etiqueta. Toda resposta mostra a fonte e a data.
+import { KeyboardEvent, useRef } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import LayoutPublico from "../components/LayoutPublico";
 import Contorno from "../components/Contorno";
-import { AREAS, AreaId, SELOS, SeloId, publicos } from "../data/catalogo";
+import CartaoResposta from "../components/Resposta";
+import ScrollStepper from "../components/ScrollStepper";
+import { SELOS, SeloId, publicos } from "../data/catalogo";
+import { TEMAS, indicadoresDo } from "../data/historias";
 import { dataBR, fmt } from "../lib/formato";
-import { CartaoIndicador, CountUp, Icone, PulseDot, Reveal, Spot } from "../components/ui";
+import { CountUp, Icone, PulseDot, Reveal } from "../components/ui";
 import { useAuth } from "../auth";
 
 const ind = (id: string) => publicos.indicadores.find(i => i.id === id);
 
+const PASSOS = [
+  { titulo: "Buscamos os números nos sites oficiais", texto: "Um programa visita o IBGE, o Ministério da Saúde, o Tesouro Nacional e outras fontes públicas e copia os números de Penedo. Ninguém digita nada à mão." },
+  { titulo: "Conferimos antes de mostrar", texto: "Se uma fonte sai do ar, o último número bom continua na tela com um aviso. Número que não existe aparece como “—”, nunca como zero." },
+  { titulo: "Explicamos com desenho", texto: "Cada número vira uma pergunta simples, com um desenho e uma explicação sem palavras técnicas." },
+  { titulo: "Mostramos de onde veio", texto: "Embaixo de cada número fica a fonte, o ano a que ele se refere e o dia em que foi buscado. Qualquer pessoa pode conferir no site original." },
+];
+
 export default function Vitrine() {
   const { profile } = useAuth();
-  const [area, setArea] = useState<AreaId | "todas">("todas");
-  const lista = publicos.indicadores.filter(i => area === "todas" || i.area === area);
-  const destaques = ["pop_estimada", "pib", "ideb_ai", "cnes"].map(ind).filter(Boolean);
-  const pop = ind("pop_estimada"), areaKm = ind("area"), dens = ind("densidade");
+  const [params, setParams] = useSearchParams();
+  const atual = TEMAS.find(t => t.id === params.get("assunto")) ?? TEMAS[0];
+  const idx = TEMAS.indexOf(atual);
+  const abasRef = useRef<HTMLDivElement>(null);
+  const escolher = (k: number, focar = false) => {
+    const t = TEMAS[(k + TEMAS.length) % TEMAS.length];
+    setParams(p => { p.set("assunto", t.id); return p; }, { replace: true, preventScrollReset: true });
+    if (focar) abasRef.current?.querySelector<HTMLButtonElement>(`#aba-${t.id}`)?.focus();
+  };
+  // Padrão ARIA de abas: setas mudam de assunto, Home/End vão ao primeiro e ao último
+  const teclas = (e: KeyboardEvent) => {
+    const mapa: Record<string, number> = { ArrowRight: idx + 1, ArrowLeft: idx - 1, Home: 0, End: TEMAS.length - 1 };
+    if (e.key in mapa) { e.preventDefault(); escolher(mapa[e.key], true); }
+  };
+  const pop = ind("pop_estimada"), km = ind("area"), rec = ind("receitas");
+  const selosUsados = [...new Set(publicos.indicadores.map(i => i.selo))] as SeloId[];
 
   return (
     <LayoutPublico>
-      <section className="hero">
-        <div className="hero-fundo" aria-hidden />
-        <div className="hero-txt">
-          <Reveal><p className="eyebrow"><PulseDot /> Dados públicos · coletados em {dataBR(publicos.coletado_em)}</p></Reveal>
-          <Reveal delay={80}><h1>Penedo em dados <span className="grad">que dá para conferir</span>.</h1></Reveal>
-          <Reveal delay={160}><p className="lead">Os indicadores públicos do município num só lugar, cada um com fonte, período de referência e data da coleta. As secretarias acompanham o restante no painel interno.</p></Reveal>
-          <Reveal delay={240} className="hero-ctas">
-            <a href="#numeros" className="btn btn-pri brilho">Ver os números <Icone n="seta" t={16} /></a>
-            <Link to={profile?.ativo ? "/painel" : "/entrar"} className="btn btn-sec"><Icone n="cadeado" t={16} /> Painel das secretarias</Link>
+      <section className="inicio">
+        <div className="inicio-fundo" aria-hidden />
+        <div>
+          <Reveal><p className="etiqueta"><PulseDot /> Atualizado em {dataBR(publicos.coletado_em)}</p></Reveal>
+          <Reveal delay={80}><h1>Os números de Penedo, <em>explicados de um jeito simples</em>.</h1></Reveal>
+          <Reveal delay={160}><p className="lead">Escolha um assunto e veja a resposta em número e em desenho. Todos os dados vêm de órgãos oficiais e mostram de onde vieram.</p></Reveal>
+          <Reveal delay={240} className="inicio-ctas">
+            <a href="#assuntos" className="btn btn-pri brilho">Escolher um assunto <Icone n="baixo" t={18} /></a>
+            <a href="#como-funciona" className="btn btn-sec">Como funciona</a>
           </Reveal>
         </div>
-        <Reveal delay={120} className="hero-mapa">
-          <Spot className="mapa-moldura">
-            <Contorno geo={publicos.malha} w={520} h={420} />
-            <div className="chip chip-a"><small>População estimada</small><b>{fmt(pop?.valor, "int")}</b><span>{pop?.periodo}</span></div>
-            <div className="chip chip-b"><small>Área territorial</small><b>{fmt(areaKm?.valor, "dec1")} km²</b><span>{areaKm?.periodo}</span></div>
-            <div className="chip chip-c"><small>Densidade</small><b>{fmt(dens?.valor, "dec1")} hab/km²</b><span>cálculo · {dens?.periodo}</span></div>
-            <p className="legenda-mapa">Contorno oficial · IBGE Malhas Territoriais</p>
-          </Spot>
+        <Reveal delay={120}>
+          <div className="retrato">
+            <div className="retrato-cab"><b>Penedo · Alagoas</b><span>Contorno oficial do IBGE</span></div>
+            <Contorno geo={publicos.malha} w={520} h={330} />
+            <div className="fatos">
+              <div className="fato"><b>{pop ? <CountUp valor={pop.valor} formato="int" /> : "—"}</b><span>moradores ({pop?.periodo})</span></div>
+              <div className="fato"><b>{km ? <CountUp valor={km.valor} formato="dec1" /> : "—"}</b><span>km² de área</span></div>
+              <div className="fato"><b>{rec ? `R$ ${fmt(rec.valor / 1e6, "int")} mi` : "—"}</b><span>arrecadados em {rec?.periodo}</span></div>
+            </div>
+          </div>
         </Reveal>
       </section>
 
-      <section className="faixa-destaques" aria-label="Destaques">
-        {destaques.map((d, k) => d && (
-          <Reveal key={d.id} delay={k * 90} className="destaque">
-            <small>{d.nome}</small>
-            <b>{d.formato === "brl" ? <CountUp valor={d.valor / 1e9} formato="dec2" /> : <CountUp valor={d.valor} formato={d.formato} />}{d.formato === "brl" ? <em> bi</em> : null}</b>
-            <span>{d.formato === "brl" ? "R$ · " : ""}{d.unidade !== "R$" ? d.unidade + " · " : ""}{d.periodo}</span>
-          </Reveal>
-        ))}
-      </section>
-
-      <section id="numeros" className="secao">
+      <section id="assuntos" className="secao">
         <Reveal className="secao-cab">
-          <p className="eyebrow">Penedo em números</p>
-          <h2>O município pelos dados oficiais</h2>
-          <p className="lead">Comparação com Alagoas só quando os dois têm o dado do mesmo ano e na mesma régua. Se um número falta, aparece como falta: nada é estimado para preencher lacuna.</p>
+          <h2>Sobre o que você quer saber?</h2>
+          <p>Clique em um assunto. As respostas aparecem logo abaixo.</p>
         </Reveal>
-        <div className="filtros" role="tablist" aria-label="Filtrar por área">
-          {(["todas", ...Object.keys(AREAS)] as (AreaId | "todas")[]).map(a => (
-            <button key={a} role="tab" aria-selected={area === a} className={area === a ? "on" : ""} onClick={() => setArea(a)}>
-              {a === "todas" ? "Todas as áreas" : AREAS[a as AreaId]}
-              <span>{a === "todas" ? publicos.indicadores.length : publicos.indicadores.filter(i => i.area === a).length}</span>
+        <div className="abas" role="tablist" aria-label="Assuntos" ref={abasRef} onKeyDown={teclas}>
+          {TEMAS.map((t, k) => (
+            <button key={t.id} id={`aba-${t.id}`} role="tab" type="button" className="aba" aria-selected={k === idx} aria-controls="painel-assunto" tabIndex={k === idx ? 0 : -1}
+              onClick={() => escolher(k)}>
+              <span className="aba-ico"><Icone n={t.icone} t={24} /></span>
+              <b>{t.curto}</b>
+              <small>{indicadoresDo(t.id).length} {indicadoresDo(t.id).length === 1 ? "pergunta" : "perguntas"}</small>
             </button>
           ))}
+          <div className="aba-trilho" aria-hidden><i style={{ left: `${idx * 20}%` }} /></div>
         </div>
-        <div className="grade-ind">
-          {lista.map((i, k) => <CartaoIndicador key={area + i.id} ind={i} delay={(k % 3) * 90} />)}
+
+        <div id="painel-assunto" role="tabpanel" aria-labelledby={`aba-${atual.id}`} key={atual.id} className="entra">
+          <div className="tema-cab">
+            <span className="aba-ico"><Icone n={atual.icone} t={26} /></span>
+            <div><h3>{atual.nome}</h3><p>{atual.intro}</p></div>
+          </div>
+          <div className="respostas">
+            {indicadoresDo(atual.id).map(i => <CartaoResposta key={i.id} ind={i} />)}
+          </div>
         </div>
       </section>
 
-      <section className="secao secao-selos">
+      <section id="como-funciona" className="secao">
         <Reveal className="secao-cab">
-          <p className="eyebrow">Como ler</p>
-          <h2>Cada número diz de onde veio</h2>
+          <h2>Como os números chegam aqui</h2>
+          <p>Quatro passos, sempre os mesmos, para todos os números da página.</p>
         </Reveal>
-        <div className="grade-selos">
-          {(Object.keys(SELOS) as SeloId[]).map((s, k) => (
-            <Reveal key={s} delay={k * 80}>
-              <Spot className="selo-card"><span className={`selo selo-${s}`}>{SELOS[s].curto}</span><h3>{SELOS[s].nome}</h3><p>{SELOS[s].explica}</p></Spot>
-            </Reveal>
-          ))}
-        </div>
+        <ScrollStepper passos={PASSOS} />
       </section>
 
       <section className="secao">
         <Reveal className="secao-cab">
-          <p className="eyebrow">Painel interno</p>
-          <h2>Para as secretarias, o retrato completo</h2>
-          <p className="lead">Com login e perfil por secretaria, os servidores autorizados lançam e cruzam os dados que só a Prefeitura tem.</p>
+          <h2>O que significa cada etiqueta</h2>
+          <p>Todo número tem uma etiqueta colorida dizendo de onde ele veio.</p>
         </Reveal>
-        <div className="grade-recursos">
-          {[
-            ["painel", "Painel", "Série de cada indicador, com a origem de cada número: coleta oficial ou registro da secretaria."],
-            ["mapa", "Território", "Bairros e povoados sobre o contorno oficial do município, com o valor de cada indicador."],
-            ["cruz", "Cruzamento", "Dois indicadores lado a lado por território, com a correlação e o aviso de que ela não prova causa."],
-            ["lancar", "Lançar dados", "Cada secretaria registra os números do seu setor, com autoria e trilha de auditoria."],
-          ].map(([ic, t, d], k) => (
-            <Reveal key={t} delay={k * 80}>
-              <Spot className="recurso"><span className="ico"><Icone n={ic} t={22} /></span><h3>{t}</h3><p>{d}</p></Spot>
+        <div className="grade-selos">
+          {selosUsados.map((s, k) => (
+            <Reveal key={s} delay={k * 80}>
+              <div className="selo-card"><span className={`selo selo-${s}`}>{SELOS[s].curto}</span><p>{SELOS[s].explica}</p></div>
             </Reveal>
           ))}
         </div>
-        <Reveal className="cta-final">
-          <div><h3>Acesso restrito a servidores autorizados</h3><p>O cadastro é criado desativado e liberado por um administrador, com o perfil e a secretaria de cada pessoa.</p></div>
-          <Link to={profile?.ativo ? "/painel" : "/entrar"} className="btn btn-pri brilho">{profile?.ativo ? "Abrir painel" : "Entrar no painel"} <Icone n="seta" t={16} /></Link>
+        <Reveal className="cta-final" style={{ marginTop: 28 }}>
+          <div>
+            <h3>Trabalha na Prefeitura de Penedo?</h3>
+            <p>O painel das secretarias reúne os números internos, o mapa por bairro e povoado e o lançamento de dados de cada área. O acesso é liberado pela administração.</p>
+          </div>
+          <Link to={profile?.ativo ? "/painel" : "/entrar"} className="btn btn-pri brilho">{profile?.ativo ? "Abrir o painel" : "Entrar no painel"} <Icone n="seta" t={16} /></Link>
         </Reveal>
       </section>
     </LayoutPublico>

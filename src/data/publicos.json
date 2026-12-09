@@ -4,7 +4,7 @@
   "uf": "AL",
   "ibge7": "2706703"
  },
- "coletado_em": "2026-12-09T12:41:28.707Z",
+ "coletado_em": "2026-12-09T14:03:37.253Z",
  "coletas": [
   {
    "etapa": "IBGE Cidades",
@@ -1140,21 +1140,10 @@
    "selo": "oficial",
    "fonte": "ibge-estimativas",
    "o_que_mede": "Estimativa anual de moradores publicada pelo IBGE (referência: 1º de julho).",
+   "ressalva": "Quebra de série: as estimativas até 2021 partiam do Censo 2010 (64.005 em 2021) e as de 2024 em diante foram refeitas a partir do Censo 2022. Os dois trechos não são comparáveis, por isso a curva começa em 2024.",
    "valor": 60183,
    "periodo": "2026",
    "serie": [
-    [
-     "2019",
-     63683
-    ],
-    [
-     "2020",
-     63846
-    ],
-    [
-     "2021",
-     64005
-    ],
     [
      "2024",
      60189
@@ -1168,7 +1157,7 @@
      60183
     ]
    ],
-   "coletado_em": "2026-12-09T12:41:28.707Z"
+   "coletado_em": "2026-12-09T14:03:37.253Z"
   },
   {
    "id": "pop_censo",
@@ -1187,7 +1176,7 @@
      58650
     ]
    ],
-   "coletado_em": "2026-12-09T12:41:28.707Z"
+   "coletado_em": "2026-12-09T14:03:37.253Z"
   },
   {
    "id": "area",
@@ -1238,7 +1227,7 @@
      688.713
     ]
    ],
-   "coletado_em": "2026-12-09T12:41:28.707Z"
+   "coletado_em": "2026-12-09T14:03:37.253Z"
   },
   {
    "id": "densidade",
@@ -1251,7 +1240,7 @@
    "valor": 87.4,
    "periodo": "2026",
    "serie": [],
-   "coletado_em": "2026-12-09T12:41:28.707Z",
+   "coletado_em": "2026-12-09T14:03:37.253Z",
    "o_que_mede": "Moradores por km².",
    "conta": "População estimada 2026 (60.183) ÷ área territorial 2025 (688,713 km²).",
    "ressalva": "O IBGE só publica densidade oficial com o Censo; esta é uma conta sobre os dois dados oficiais."
@@ -1269,6 +1258,14 @@
    "valor": 1159276000,
    "periodo": "2023",
    "serie": [
+    [
+     "2016",
+     862862000
+    ],
+    [
+     "2017",
+     897784000
+    ],
     [
      "2018",
      748024000
@@ -1294,7 +1291,7 @@
      1159276000
     ]
    ],
-   "coletado_em": "2026-12-09T12:41:28.707Z"
+   "coletado_em": "2026-12-09T14:03:37.253Z"
   },
   {
    "id": "pib_pc",
@@ -1359,7 +1356,7 @@
      19785.24
     ]
    ],
-   "coletado_em": "2026-12-09T12:41:28.707Z"
+   "coletado_em": "2026-12-09T14:03:37.253Z"
   },
   {
    "id": "salario",
@@ -1387,12 +1384,19 @@
      1.6
     ]
    ],
-   "coletado_em": "2026-12-09T12:41:28.707Z",
+   "coletado_em": "2026-12-09T14:03:37.253Z",
    "comparador": {
     "nome": "Alagoas",
+    "periodo": "2024",
     "valor": 2,
-    "periodo": "2024"
-   }
+    "valor_penedo": 1.6
+   },
+   "extras": [
+    {
+     "texto": "Cerca de R$ 2.260 por mês",
+     "conta": "1,6 × salário mínimo de 2024 (R$ 1.412). Como o IBGE arredonda para uma casa decimal, o valor em reais é aproximado."
+    }
+   ]
   },
   {
    "id": "pop_ocupada",
@@ -1444,7 +1448,7 @@
      15.1
     ]
    ],
-   "coletado_em": "2026-12-09T12:41:28.707Z"
+   "coletado_em": "2026-12-09T14:03:37.253Z"
   },
   {
    "id": "receitas",
@@ -1508,7 +1512,13 @@
      451568196.26
     ]
    ],
-   "coletado_em": "2026-12-09T12:41:28.707Z"
+   "coletado_em": "2026-12-09T14:03:37.253Z",
+   "extras": [
+    {
+     "texto": "Cerca de R$ 7.503 por morador",
+     "conta": "Receitas de 2025 (R$ 451.568.196,26) ÷ população estimada de 2025 (60.185 pessoas)."
+    }
+   ]
   },
   {
    "id": "ideb_ai",
@@ -1568,11 +1578,12 @@
      6.3
     ]
    ],
-   "coletado_em": "2026-12-09T12:41:28.707Z",
+   "coletado_em": "2026-12-09T14:03:37.253Z",
    "comparador": {
     "nome": "Alagoas",
+    "periodo": "2025",
     "valor": 6.3,
-    "periodo": "2025"
+    "valor_penedo": 6.3
    }
   },
   {
@@ -1633,11 +1644,12 @@
      5.1
     ]
    ],
-   "coletado_em": "2026-12-09T12:41:28.707Z",
+   "coletado_em": "2026-12-09T14:03:37.253Z",
    "comparador": {
     "nome": "Alagoas",
+    "periodo": "2025",
     "valor": 5.1,
-    "periodo": "2025"
+    "valor_penedo": 5.1
    }
   },
   {
@@ -1662,7 +1674,7 @@
      97.57
     ]
    ],
-   "coletado_em": "2026-12-09T12:41:28.707Z"
+   "coletado_em": "2026-12-09T14:03:37.253Z"
   },
   {
    "id": "mort_infantil",
@@ -1727,11 +1739,12 @@
      10.37
     ]
    ],
-   "coletado_em": "2026-12-09T12:41:28.707Z",
+   "coletado_em": "2026-12-09T14:03:37.253Z",
    "comparador": {
     "nome": "Alagoas",
+    "periodo": "2023",
     "valor": 13.56,
-    "periodo": "2023"
+    "valor_penedo": 14.15
    }
   },
   {
@@ -1745,8 +1758,14 @@
    "valor": 115,
    "periodo": "posição em 09/12/2026",
    "serie": [],
-   "coletado_em": "2026-12-09T12:41:28.707Z",
-   "o_que_mede": "Estabelecimentos cadastrados no CNES com endereço em Penedo (públicos e privados)."
+   "coletado_em": "2026-12-09T14:03:37.253Z",
+   "o_que_mede": "Estabelecimentos cadastrados no CNES com endereço em Penedo (públicos e privados).",
+   "extras": [
+    {
+     "texto": "Cerca de 1,9 para cada mil moradores",
+     "conta": "115 estabelecimentos ÷ população estimada de 2026 (60.183) × 1.000."
+    }
+   ]
   },
   {
    "id": "dengue",
@@ -1758,7 +1777,7 @@
    "fonte": "infodengue",
    "valor": 42,
    "periodo": "até a semana 47/2026",
-   "coletado_em": "2026-12-09T12:41:28.707Z",
+   "coletado_em": "2026-12-09T14:03:37.253Z",
    "serie": [
     [
      "SE 32",

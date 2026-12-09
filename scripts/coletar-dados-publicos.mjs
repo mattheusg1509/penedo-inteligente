@@ -57,8 +57,10 @@ function indicador(base, serie, al) {
   const [periodo, valor] = ultimo(serie);
   const ind = { ...base, valor, periodo, serie: serie.filter(([, v]) => v != null).slice(-12), coletado_em: agora };
   if (al?.length) {
-    const [pAl, vAl] = ultimo(al);
-    if (vAl != null) ind.comparador = { nome: "Alagoas", valor: vAl, periodo: pAl };
+    // compara só no mesmo período: o mais recente que Penedo e Alagoas têm
+    const mapaAl = new Map(al.filter(([, v]) => v != null));
+    const comum = [...serie].reverse().find(([p, v]) => v != null && mapaAl.has(p));
+    if (comum) ind.comparador = { nome: "Alagoas", periodo: comum[0], valor: mapaAl.get(comum[0]), valor_penedo: comum[1] };
   }
   return ind;
 }
@@ -77,7 +79,7 @@ const censo = await etapa("IBGE Censo 2022", async () => {
   const d = await json(`https://apisidra.ibge.gov.br/values/t/4709/n6/${IBGE7}/v/93/p/all?formato=json`);
   return d.slice(1).map((l) => [l.D3C, num(l.V)]); // [0] é cabeçalho
 });
-const pib = await etapa("IBGE PIB dos Municípios", () => agregado(5938, 37, -6));
+const pib = await etapa("IBGE PIB dos Municípios", () => agregado(5938, 37, -8));
 const dengue = await etapa("InfoDengue", async () => {
   const ano = hoje.getUTCFullYear();
   const d = await json(`https://info.dengue.mat.br/api/alertcity?geocode=${IBGE7}&disease=dengue&format=json&ew_start=1&ew_end=53&ey_start=${ano}&ey_end=${ano}`);
@@ -112,8 +114,12 @@ function add(id, gerar) {
 }
 
 // Pessoas e território
+// Quebra de série: as estimativas até 2021 partiam do Censo 2010; as de 2024 em diante, do Censo 2022.
+// A série mostrada começa depois da quebra, para não sugerir uma queda que é só mudança de base.
 add("pop_estimada", () => indicador({ id: "pop_estimada", area: "pessoas", nome: "População estimada", unidade: "pessoas", formato: "int", selo: "oficial", fonte: F.estimativas,
-  o_que_mede: "Estimativa anual de moradores publicada pelo IBGE (referência: 1º de julho)." }, pop));
+  o_que_mede: "Estimativa anual de moradores publicada pelo IBGE (referência: 1º de julho).",
+  ressalva: "Quebra de série: as estimativas até 2021 partiam do Censo 2010 (64.005 em 2021) e as de 2024 em diante foram refeitas a partir do Censo 2022. Os dois trechos não são comparáveis, por isso a curva começa em 2024." },
+  (pop ?? []).filter(([p]) => Number(p) >= 2024)));
 add("pop_censo", () => indicador({ id: "pop_censo", area: "pessoas", nome: "População no Censo", unidade: "pessoas", formato: "int", selo: "oficial", fonte: F.censo,
   o_que_mede: "Moradores contados pelo Censo Demográfico." }, censo));
 add("area", () => indicador({ id: "area", area: "pessoas", nome: "Área territorial", unidade: "km²", formato: "dec1", selo: "oficial", fonte: F.cidades,
@@ -168,6 +174,26 @@ add("dengue", () => {
     nivel: ult.nivel, o_que_mede: "Notificações de dengue acumuladas no ano, compiladas pelo InfoDengue a partir do SINAN.",
     ressalva: "A última semana ainda recebe notificações atrasadas; o número tende a subir." };
 });
+
+// ---------- Contas que traduzem o número (cálculo sobre dado oficial) ----------
+const achar = (id) => inds.find((i) => i.id === id);
+const popAno = (ano) => (pop ?? []).find(([p]) => p === String(ano))?.[1] ?? null;
+const br = (v, d = 0) => v.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
+function extra(id, e) { const i = achar(id); if (i && e) (i.extras ??= []).push(e); }
+{
+  const r = achar("receitas"); const p = r && popAno(r.periodo);
+  if (r && p) extra("receitas", { texto: `Cerca de R$ ${br(Math.round(r.valor / p))} por morador`, conta: `Receitas de ${r.periodo} (R$ ${br(r.valor, 2)}) ÷ população estimada de ${r.periodo} (${br(p)} pessoas).` });
+}
+{
+  const c2 = achar("cnes"); const [pp, pv] = ultimo(pop ?? []);
+  if (c2 && pv) extra("cnes", { texto: `Cerca de ${br(c2.valor / pv * 1000, 1)} para cada mil moradores`, conta: `${c2.valor} estabelecimentos ÷ população estimada de ${pp} (${br(pv)}) × 1.000.` });
+}
+{
+  // salário mínimo nacional vigente no ano (R$ 1.412 em 2024; R$ 1.518 em 2025)
+  const SM = { "2024": 1412, "2025": 1518 };
+  const sal = achar("salario");
+  if (sal && SM[sal.periodo]) extra("salario", { texto: `Cerca de R$ ${br(Math.round(sal.valor * SM[sal.periodo] / 10) * 10)} por mês`, conta: `${br(sal.valor, 1)} × salário mínimo de ${sal.periodo} (R$ ${br(SM[sal.periodo])}). Como o IBGE arredonda para uma casa decimal, o valor em reais é aproximado.` });
+}
 
 const saida = {
   municipio: { nome: "Penedo", uf: "AL", ibge7: IBGE7 },

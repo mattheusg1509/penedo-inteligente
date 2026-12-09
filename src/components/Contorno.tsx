@@ -14,7 +14,7 @@ export default function Contorno({ geo, w = 560, h = 440, pontos = [], grade = t
   const d = rs.map(r => r.map((p, j) => { const [x, y] = proj(p[0], p[1]); return (j ? "L" : "M") + x.toFixed(1) + "," + y.toFixed(1); }).join("") + "Z").join("");
   return (
     <svg ref={ref} className={`contorno${vis ? " on" : ""}`} viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Contorno do município de Penedo (IBGE)">
-      {grade && <defs><pattern id="grade" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="rgba(127,178,255,.07)" /></pattern></defs>}
+      {grade && <defs><pattern id="grade" width="28" height="28" patternUnits="userSpaceOnUse"><path className="c-grade" d="M28 0H0V28" fill="none" /></pattern></defs>}
       {grade && <rect width={w} height={h} fill="url(#grade)" />}
       <path className="c-fill" d={d} />
       <path className="c-traco" d={d} pathLength={1} />
