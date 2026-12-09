@@ -19,3 +19,16 @@ Gera `src/data/publicos.json` (IBGE, IBGE Cidades, InfoDengue, DataSUS CNES e ma
 
 ## Visual
 Tema escuro com o azul e o âmbar da identidade original, contraste validado (WCAG AA ou melhor). Fontes: Sora (títulos), Inter (texto) e JetBrains Mono (rótulos). Efeitos: entrada ao rolar, números que contam, barras que preenchem, mini-curvas e contorno do município desenhados, luz que acompanha o mouse nos cartões e indicador de dado atualizado.
+
+## Relayout para leigos (09/12/2026)
+
+Público principal: servidores e moradores sem costume com dados. Regras do novo desenho:
+
+- **Pergunta → número → desenho → sinal → explicação → fonte.** Cada indicador virou uma pergunta em linguagem comum (`src/data/historias.ts`); os valores continuam vindo só de `publicos.json`.
+- **Desenhos simples** (`src/components/Resposta.tsx`): bonecos (população), quadradinhos de 100 (taxas em %), régua de 0 a 10 (IDEB), barras Penedo × Alagoas no mesmo ano, colunas por ano e barras por semana (dengue). Uma cor para Penedo, cinza para Alagoas, rótulo escrito, dica ao passar o mouse ou focar.
+- **Sinal com ícone e texto** ("✓ Melhor", "! Pior", "= Igual") por regra fixa: mesmo ano, sentido do indicador. Quando o ano de Alagoas é outro, o próprio sinal diz o ano.
+- **Contas que traduzem o número** (selo "Conta simples", conta escrita): receita por morador, estabelecimentos de saúde por mil moradores, salário médio em reais, área em campos de futebol.
+- **Assuntos em abas** (`?assunto=saude` no endereço, setas do teclado funcionam). No celular as 5 abas ficam todas visíveis.
+- **Modo claro e escuro**: claro é o padrão (ou segue o sistema); a escolha fica salva em `localStorage` na chave `penedo.tema`. Script síncrono no `index.html` evita piscar. Tokens por papel em `styles.css` (`*-fill` para preenchimento, `*-tx` para texto), contraste AA medido nos dois temas. Gráficos do Recharts pegam as cores de `useCoresGrafico()`.
+- **Efeitos da Biblioteca de Efeitos**: ScrollStepper canônico no "Como funciona", reveal com fix de load, count-up, barras que enchem, contorno desenhado, brilho no botão. Troca de aba usa animação CSS pura (não depende de IntersectionObserver).
+- **Painel interno**: menu com uma linha explicando cada item, filtro por área, frase automática sobre a evolução ("subiu X% desde…"), tabela recolhida, "Comparar dois números" com resultado escrito em português.

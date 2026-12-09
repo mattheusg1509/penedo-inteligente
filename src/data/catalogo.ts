@@ -8,7 +8,8 @@ export interface IndicadorPublico {
   id: string; area: AreaId; nome: string; unidade: string; formato: "int" | "dec1" | "dec2" | "brl";
   selo: SeloId; fonte: string; valor: number; periodo: string; serie: [string, number][];
   coletado_em: string; o_que_mede: string; maior_e_melhor?: boolean; conta?: string; ressalva?: string; aviso?: string;
-  comparador?: { nome: string; valor: number; periodo: string }; nivel?: number;
+  comparador?: { nome: string; valor: number; periodo: string; valor_penedo?: number }; nivel?: number;
+  extras?: { texto: string; conta: string }[];
 }
 export interface Publicos {
   municipio: { nome: string; uf: string; ibge7: string }; coletado_em: string;
@@ -18,11 +19,11 @@ export interface Publicos {
 export const publicos = publicosJson as unknown as Publicos;
 
 export const SELOS: Record<SeloId, { nome: string; curto: string; explica: string }> = {
-  oficial: { nome: "Dado oficial", curto: "Oficial", explica: "Número exatamente como o órgão publica. Nenhuma conta feita aqui." },
-  calculo: { nome: "Cálculo sobre dado oficial", curto: "Cálculo", explica: "Conta simples sobre números oficiais (taxa, soma, divisão). A conta fica escrita no cartão." },
+  oficial: { nome: "Fonte oficial", curto: "Fonte oficial", explica: "Número exatamente como o órgão publica. Nenhuma conta feita aqui." },
+  calculo: { nome: "Conta feita aqui", curto: "Conta simples", explica: "Conta simples sobre números oficiais (taxa, soma, divisão). A conta fica escrita no cartão." },
   proprio: { nome: "Índice próprio", curto: "Índice próprio", explica: "Combinação de dados com pesos definidos pelo projeto, com a regra publicada na metodologia. Ainda não há nenhum neste painel." },
-  terceiros: { nome: "Dado de outra instituição", curto: "Outra instituição", explica: "Reproduzido de uma instituição de pesquisa, sem recalcular." },
-  registro: { nome: "Registro da secretaria", curto: "Secretaria", explica: "Lançado por servidor da secretaria responsável no painel interno, com autoria registrada." },
+  terceiros: { nome: "Outra instituição", curto: "Outra instituição", explica: "Reproduzido de uma instituição de pesquisa, sem recalcular." },
+  registro: { nome: "Lançado pela secretaria", curto: "Secretaria", explica: "Lançado por servidor da secretaria responsável no painel interno, com autoria registrada." },
 };
 
 export const AREAS: Record<AreaId, string> = {

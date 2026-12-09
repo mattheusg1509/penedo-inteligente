@@ -3,7 +3,7 @@ import { Link, NavLink } from "react-router-dom";
 import { useAuth } from "../auth";
 import { publicos } from "../data/catalogo";
 import { dataBR } from "../lib/formato";
-import { Icone, Marca, PulseDot } from "./ui";
+import { BotaoTema, Icone, Marca, PulseDot } from "./ui";
 
 export default function LayoutPublico({ children }: { children: ReactNode }) {
   const { profile } = useAuth();
@@ -18,18 +18,22 @@ export default function LayoutPublico({ children }: { children: ReactNode }) {
       <header className={`pub-top${rolou ? " rolou" : ""}`}>
         <Link to="/" className="logo"><Marca /><span>Penedo <b>Inteligente</b></span></Link>
         <nav aria-label="Principal">
-          <a href="/#numeros">Penedo em números</a>
-          <NavLink to="/metodologia">Fontes e método</NavLink>
+          <a href="/#assuntos">Assuntos</a>
+          <a href="/#como-funciona">Como funciona</a>
+          <NavLink to="/metodologia">De onde vêm os dados</NavLink>
         </nav>
-        <Link to={profile?.ativo ? "/painel" : "/entrar"} className="btn btn-pri brilho">
-          {profile?.ativo ? "Abrir painel" : "Entrar"} <Icone n="seta" t={16} />
-        </Link>
+        <div className="pub-acoes">
+          <BotaoTema />
+          <Link to={profile?.ativo ? "/painel" : "/entrar"} className="btn btn-pri brilho">
+            {profile?.ativo ? "Abrir painel" : "Entrar"} <Icone n="seta" t={16} />
+          </Link>
+        </div>
       </header>
       <main id="conteudo">{children}</main>
       <footer className="pub-rodape">
         <div className="logo"><Marca t={28} /><span>Penedo <b>Inteligente</b></span></div>
-        <p>Ecossistema municipal de inteligência de dados de Penedo (AL). Somente dados agregados: nenhum nome, CPF ou endereço de pessoas (LGPD).</p>
-        <p className="mt"><PulseDot /> Dados públicos coletados em {dataBR(publicos.coletado_em)} · <Link to="/metodologia">ver fontes e método</Link></p>
+        <p>Os números de Penedo (AL) num só lugar. Só dados gerais da cidade: nenhum nome, CPF ou endereço de pessoas (LGPD).</p>
+        <p className="mt"><PulseDot /> Dados públicos buscados em {dataBR(publicos.coletado_em)} · <Link to="/metodologia">ver todas as fontes</Link></p>
       </footer>
     </div>
   );

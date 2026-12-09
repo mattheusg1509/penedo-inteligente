@@ -1,22 +1,36 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { supabase, Indicador } from "../lib/supabase";
 import { useAuth } from "../auth";
 import { SeloId, publicos } from "../data/catalogo";
 import { fmt, periodoCurto } from "../lib/formato";
-import { CabecalhoPagina, CartaoIndicador, Reveal, Selo, Sparkline, Spot } from "../components/ui";
+import { useCoresGrafico } from "../lib/tema";
+import CartaoResposta from "../components/Resposta";
+import { CabecalhoPagina, Icone, Reveal, Selo, Sparkline } from "../components/ui";
 
 interface Obs { indicador_id: number; periodo: string; valor: number; origem: string; atualizado_em: string }
 export const seloDaOrigem = (o: string): SeloId => (o === "manual" ? "registro" : o === "outro" ? "terceiros" : "oficial");
-const ORIGEM: Record<string, string> = { manual: "Secretaria", ibge: "IBGE", datasus: "DataSUS", mds: "MDS", outro: "Outra fonte" };
-const AREA_NOME: Record<string, string> = { demografia: "Demografia", saude: "Saúde", social: "Assistência social", educacao: "Educação", ambiente: "Meio ambiente" };
+const ORIGEM: Record<string, string> = { manual: "Secretaria", ibge: "IBGE", datasus: "Ministério da Saúde", mds: "Ministério do Desenvolvimento Social", outro: "Outra fonte" };
+const AREA_NOME: Record<string, string> = { demografia: "População", saude: "Saúde", social: "Assistência social", educacao: "Educação", ambiente: "Meio ambiente" };
+
+/** Frase simples sobre a evolução: compara o último valor com o anterior e com o primeiro da série. */
+function leitura(serie: Obs[], unidade?: string | null) {
+  if (serie.length < 2) return null;
+  const u = serie[serie.length - 1], a = serie[serie.length - 2], p = serie[0];
+  const v = Number(u.valor), va = Number(a.valor), vp = Number(p.valor);
+  const pct = (x: number, y: number) => (y === 0 ? null : ((x - y) / Math.abs(y)) * 100);
+  const d1 = pct(v, va), d0 = pct(v, vp);
+  const txt = (d: number | null) => d === null ? "sem base para comparar" : Math.abs(d) < 0.5 ? "ficou praticamente igual" : d > 0 ? `subiu ${fmt(Math.abs(d), "dec1")}%` : `caiu ${fmt(Math.abs(d), "dec1")}%`;
+  return `Em ${periodoCurto(u.periodo)}: ${fmt(v, "auto")} ${unidade ?? ""}. Em relação a ${periodoCurto(a.periodo)}, ${txt(d1)}. Desde ${periodoCurto(p.periodo)}, ${txt(d0)}.`;
+}
 
 export default function Painel() {
   const { profile } = useAuth();
+  const cores = useCoresGrafico();
   const [inds, setInds] = useState<Indicador[]>([]);
   const [obs, setObs] = useState<Obs[]>([]);
   const [sel, setSel] = useState<number | null>(null);
+  const [area, setArea] = useState<string>("todas");
   const [carregando, setCarregando] = useState(true);
 
   useEffect(() => {
@@ -35,72 +49,87 @@ export default function Painel() {
     return m;
   }, [obs]);
 
+  const areas = [...new Set(inds.map(i => i.area))];
+  const visiveis = inds.filter(i => area === "todas" || i.area === area);
   const ind = inds.find(i => i.id === sel);
   const serie = (sel && porInd.get(sel)) || [];
   const ultimo = serie[serie.length - 1];
   const comDado = inds.filter(i => porInd.has(i.id)).length;
+  const frase = leitura(serie, ind?.unidade);
 
   return (
     <>
-      <CabecalhoPagina titulo="Painel" sub={<>Olá, {profile?.nome?.split(" ")[0] ?? "servidor"}. {carregando ? "Carregando indicadores…" : <>{comDado} de {inds.length} indicadores com dado no seu acesso, no recorte do município inteiro.</>}</>} />
+      <CabecalhoPagina titulo={`Olá, ${profile?.nome?.split(" ")[0] ?? "servidor"}`}
+        sub={carregando ? "Carregando os números…" : <>Aqui estão os números da cidade inteira. {comDado} de {inds.length} já têm dado.</>} />
+
+      <p className="dica-box"><Icone n="info" t={20} /><span><b>Como usar:</b> escolha uma área, depois clique em um número. O gráfico e a explicação aparecem logo abaixo.</span></p>
+
+      {areas.length > 1 && (
+        <div className="filtro-area" role="group" aria-label="Filtrar por área">
+          <button aria-pressed={area === "todas"} onClick={() => setArea("todas")}>Todas</button>
+          {areas.map(a => <button key={a} aria-pressed={area === a} onClick={() => { setArea(a); const p = inds.find(i => i.area === a); if (p) setSel(p.id); }}>{AREA_NOME[a] ?? a}</button>)}
+        </div>
+      )}
 
       <div className="grade-kpi">
-        {inds.map((i, k) => {
+        {visiveis.map(i => {
           const s = porInd.get(i.id) ?? []; const u = s[s.length - 1];
           return (
-            <Reveal key={i.id} delay={(k % 4) * 60}>
-              <Spot as="button" className={`kpi${sel === i.id ? " on" : ""}`} onClick={() => setSel(i.id)} aria-pressed={sel === i.id}>
-                <span className="kpi-area">{AREA_NOME[i.area] ?? i.area}</span>
-                <span className="kpi-nome">{i.nome}</span>
-                <b className="kpi-valor">{u ? fmt(Number(u.valor), "auto") : "—"} <small>{u ? i.unidade : ""}</small></b>
-                <span className="kpi-pe">{u ? <><Selo id={seloDaOrigem(u.origem)} /> {periodoCurto(u.periodo)}</> : "sem dado lançado ou coletado"}</span>
-                {s.length > 1 && <Sparkline serie={s.slice(-12).map(o => [o.periodo, Number(o.valor)])} altura={28} />}
-              </Spot>
-            </Reveal>
+            <button key={i.id} className="kpi entra" onClick={() => setSel(i.id)} aria-pressed={sel === i.id}>
+              <span className="kpi-area">{AREA_NOME[i.area] ?? i.area}</span>
+              <span className="kpi-nome">{i.nome}</span>
+              <b className="kpi-valor">{u ? fmt(Number(u.valor), "auto") : "—"} <small>{u ? i.unidade : ""}</small></b>
+              <span className="kpi-pe">{u ? <><Selo id={seloDaOrigem(u.origem)} /> {periodoCurto(u.periodo)}</> : "ainda sem dado"}</span>
+              {s.length > 1 && <Sparkline serie={s.slice(-12).map(o => [o.periodo, Number(o.valor)])} altura={28} />}
+            </button>
           );
         })}
       </div>
 
       {ind && (
-        <Reveal as="section" className="cartao detalhe">
+        <section className="cartao detalhe entra" key={ind.id} aria-live="polite">
           <header className="detalhe-cab">
             <div><span className="kpi-area">{AREA_NOME[ind.area] ?? ind.area}</span><h2>{ind.nome}</h2></div>
-            {ultimo && <div className="detalhe-num"><b>{fmt(Number(ultimo.valor), "auto")}</b><span>{ind.unidade} · {periodoCurto(ultimo.periodo)} · origem {ORIGEM[ultimo.origem] ?? ultimo.origem}</span></div>}
+            {ultimo && <div className="detalhe-num"><b>{fmt(Number(ultimo.valor), "auto")}</b><span>{ind.unidade} · {periodoCurto(ultimo.periodo)} · veio de: {ORIGEM[ultimo.origem] ?? ultimo.origem}</span></div>}
           </header>
+          {frase && <p className="leitura-simples"><Icone n="info" t={20} />{frase}</p>}
           {serie.length > 0 ? (
-            <div className="grafico">
+            <div className="grafico" role="img" aria-label={`Gráfico de ${ind.nome} ao longo do tempo. ${frase ?? ""}`}>
               <ResponsiveContainer>
                 <AreaChart data={serie.map(o => ({ ...o, valor: Number(o.valor) }))} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                  <defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#3D8BFF" stopOpacity={0.45} /><stop offset="1" stopColor="#3D8BFF" stopOpacity={0} /></linearGradient></defs>
-                  <CartesianGrid stroke="#1C3457" vertical={false} />
-                  <XAxis dataKey="periodo" tickFormatter={periodoCurto} stroke="#9DB0CC" tickLine={false} axisLine={false} fontSize={12} />
-                  <YAxis stroke="#9DB0CC" tickLine={false} axisLine={false} fontSize={12} width={56} tickFormatter={(v: number) => fmt(v, "auto")} />
-                  <Tooltip contentStyle={{ background: "#0B1A30", border: "1px solid #1C3457", borderRadius: 10, color: "#EAF0FA" }}
+                  <defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={cores.area} stopOpacity={0.3} /><stop offset="1" stopColor={cores.area} stopOpacity={0} /></linearGradient></defs>
+                  <CartesianGrid stroke={cores.grade} vertical={false} />
+                  <XAxis dataKey="periodo" tickFormatter={periodoCurto} stroke={cores.eixo} tickLine={false} axisLine={false} fontSize={13} />
+                  <YAxis stroke={cores.eixo} tickLine={false} axisLine={false} fontSize={13} width={60} tickFormatter={(v: number) => fmt(v, "auto")} />
+                  <Tooltip contentStyle={{ background: cores.fundoTip, border: `1px solid ${cores.bordaTip}`, borderRadius: 10, color: cores.textoTip }}
                     labelFormatter={(l: string) => periodoCurto(l)} formatter={(v: number) => [`${fmt(v, "auto")} ${ind.unidade ?? ""}`, "Valor"]} />
-                  <Area dataKey="valor" stroke="#7FB2FF" strokeWidth={2} fill="url(#ga)" />
+                  <Area dataKey="valor" stroke={cores.linha} strokeWidth={2} fill="url(#ga)" activeDot={{ r: 5 }} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
-          ) : <p className="vazio">Sem dados para este indicador (ou fora do seu acesso). Use “Lançar dados” ou aguarde os coletores.</p>}
+          ) : <p className="vazio">Este número ainda não tem dado. A secretaria responsável pode lançar em “Lançar dados”.</p>}
           {serie.length > 0 && (
-            <div className="tabela-wrap">
-              <table className="tabela compacta">
-                <thead><tr><th>Período</th><th>Valor</th><th>Origem</th><th>Atualizado em</th></tr></thead>
-                <tbody>{[...serie].reverse().slice(0, 6).map(o => (
-                  <tr key={o.periodo + o.origem}><td>{periodoCurto(o.periodo)}</td><td className="num">{fmt(Number(o.valor), "auto")}</td>
-                    <td><Selo id={seloDaOrigem(o.origem)} /> {ORIGEM[o.origem] ?? o.origem}</td><td>{new Date(o.atualizado_em).toLocaleDateString("pt-BR")}</td></tr>
-                ))}</tbody>
-              </table>
-            </div>
+            <details className="entenda">
+              <summary>Ver os números em tabela</summary>
+              <div className="tabela-wrap">
+                <table className="tabela compacta">
+                  <thead><tr><th>Quando</th><th>Valor</th><th>Veio de</th><th>Atualizado em</th></tr></thead>
+                  <tbody>{[...serie].reverse().slice(0, 12).map(o => (
+                    <tr key={o.periodo + o.origem}><td>{periodoCurto(o.periodo)}</td><td className="num">{fmt(Number(o.valor), "auto")}</td>
+                      <td><Selo id={seloDaOrigem(o.origem)} /> {ORIGEM[o.origem] ?? o.origem}</td><td>{new Date(o.atualizado_em).toLocaleDateString("pt-BR")}</td></tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            </details>
           )}
-        </Reveal>
+        </section>
       )}
 
       <section className="bloco-publico">
-        <div className="cab-secao"><h2>Retrato público de Penedo</h2><Link to="/metodologia">Fontes e método →</Link></div>
-        <div className="grade-ind">
-          {["pop_estimada", "pib_pc", "ideb_ai", "mort_infantil", "receitas", "dengue"].map(id => publicos.indicadores.find(i => i.id === id)).filter(Boolean)
-            .map((i, k) => <CartaoIndicador key={i!.id} ind={i!} delay={(k % 3) * 80} />)}
+        <Reveal className="cab-secao"><h2>Penedo pelos dados oficiais</h2><a href="/?assunto=pessoas#assuntos">Ver todos os assuntos →</a></Reveal>
+        <div className="respostas">
+          {["receitas", "mort_infantil", "ideb_ai", "dengue"].map(id => publicos.indicadores.find(i => i.id === id)).filter(Boolean)
+            .map(i => <CartaoResposta key={i!.id} ind={i!} />)}
         </div>
       </section>
     </>

@@ -5,37 +5,37 @@ import { CabecalhoPagina, Icone, Reveal } from "../components/ui";
 import { useAuth } from "../auth";
 import Layout from "../components/Layout";
 
-const SIT = { ok: ["ok", "Respondendo"], fora: ["fora", "Fora do ar"], interno: ["interno", "Dado interno"] } as const;
+const SIT = { ok: ["ok", "Funcionando"], fora: ["fora", "Fora do ar"], interno: ["interno", "Dado interno"] } as const;
 
 function Conteudo() {
   return (
     <div className="metodo">
-      <CabecalhoPagina titulo="Fontes e método" sub={<>De onde vem cada número e como ele chega à tela. Endpoints testados em {FONTES_TESTADAS_EM}; última coleta em {dataBR(publicos.coletado_em)}.</>} />
+      <CabecalhoPagina titulo="De onde vêm os dados" sub={<>Cada número desta página tem dono: um órgão oficial que o publicou. Aqui estão todos eles, com o link para conferir. Fontes testadas em {FONTES_TESTADAS_EM}; últimos números buscados em {dataBR(publicos.coletado_em)}.</>} />
 
       <Reveal as="section" className="bloco">
-        <h2>Princípios</h2>
+        <h2>As regras que seguimos</h2>
         <ol className="principios">
-          <li><b>Todo número carrega fonte, período de referência e data da coleta.</b> Sem os três, não vai para a tela.</li>
-          <li><b>Selos que não se misturam.</b> Dado oficial, cálculo sobre dado oficial, índice próprio, dado de outra instituição e registro da secretaria aparecem sempre identificados.</li>
-          <li><b>Lacuna não é preenchida com estimativa.</b> Se a fonte não publicou, aparece “—” e o dado mais recente com o aviso.</li>
-          <li><b>Cada fonte tem sua defasagem.</b> O painel convive com anos e meses diferentes por indicador; a comparação com Alagoas só aparece quando os dois são do mesmo período.</li>
-          <li><b>Só dados agregados.</b> Nenhum nome, CPF ou endereço de pessoas, em linha com a LGPD.</li>
-          <li><b>Texto sai de regra, não de opinião.</b> Leituras como “melhor que Alagoas” vêm de comparação direta entre os dois números e do sentido do indicador.</li>
+          <li><b>Nenhum número sem origem.</b> Todo número mostra quem publicou, a que ano se refere e o dia em que foi buscado.</li>
+          <li><b>Etiqueta de origem em todos.</b> A cor da etiqueta diz se o número veio direto do órgão oficial, de uma conta simples feita aqui, de outra instituição ou da própria secretaria.</li>
+          <li><b>Não inventamos número.</b> Se o órgão ainda não publicou, aparece “—”. Nada é estimado para tapar buraco.</li>
+          <li><b>Cada órgão publica no seu tempo.</b> Por isso um número é de 2026 e outro de 2023. A comparação com Alagoas só é feita usando o mesmo ano para os dois.</li>
+          <li><b>Só dados gerais da cidade.</b> Nenhum nome, CPF ou endereço de pessoas (LGPD).</li>
+          <li><b>“Melhor” ou “pior” sai de uma regra fixa.</b> Compara o número de Penedo com o de Alagoas, no mesmo ano, sabendo se ali mais é melhor (escola) ou pior (mortalidade).</li>
         </ol>
       </Reveal>
 
       <Reveal as="section" className="bloco">
-        <h2>Selos</h2>
+        <h2>As etiquetas de origem</h2>
         <div className="grade-selos compacta">
           {(Object.keys(SELOS) as SeloId[]).map(s => <div key={s} className="selo-card"><span className={`selo selo-${s}`}>{SELOS[s].curto}</span><p>{SELOS[s].explica}</p></div>)}
         </div>
       </Reveal>
 
       <Reveal as="section" className="bloco">
-        <h2>Catálogo de fontes</h2>
+        <h2>Todas as fontes</h2>
         <div className="tabela-wrap">
           <table className="tabela">
-            <thead><tr><th>Fonte</th><th>O que entrega</th><th>Periodicidade</th><th>Defasagem</th><th>Situação</th></tr></thead>
+            <thead><tr><th>Fonte</th><th>O que traz</th><th>Sai a cada</th><th>Atraso normal</th><th>Situação</th></tr></thead>
             <tbody>{FONTES.map(f => (
               <tr key={f.id}>
                 <td><b>{f.nome}</b><small>{f.orgao}{f.link && <> · <a href={f.link} target="_blank" rel="noreferrer">abrir <Icone n="fora" t={12} /></a></>}</small></td>
@@ -49,7 +49,7 @@ function Conteudo() {
       </Reveal>
 
       <Reveal as="section" className="bloco">
-        <h2>Última coleta dos dados públicos</h2>
+        <h2>Última busca automática</h2>
         <ul className="coletas">
           {publicos.coletas.map(c => <li key={c.etapa} className={c.status}><span className={`sit sit-${c.status === "ok" ? "ok" : "fora"}`}>{c.status === "ok" ? "ok" : "falha"}</span>{c.etapa}{c.erro && <small> · {c.erro}</small>}</li>)}
         </ul>
@@ -57,7 +57,7 @@ function Conteudo() {
       </Reveal>
 
       <Reveal as="section" className="bloco">
-        <h2>O que depende de conexão</h2>
+        <h2>O que vem da própria Prefeitura</h2>
         <p>Alguns dados só existem nos sistemas da Prefeitura e entram pelo painel interno, lançados pela secretaria responsável: atendimentos na atenção básica, cobertura vacinal e registros da assistência social. Ficam com o selo “Secretaria” e a autoria registrada na trilha de auditoria.</p>
       </Reveal>
     </div>

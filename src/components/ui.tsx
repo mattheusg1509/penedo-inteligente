@@ -2,7 +2,8 @@
 // Efeitos da Biblioteca de Efeitos do Diego: Reveal (com fix de load), stagger, count-up easeOutExpo,
 // progress fill, pulse dot, mouse spotlight em card, stroke-dashoffset em sparkline. Rodam sempre (sem gate de reduced-motion).
 import { CSSProperties, ElementType, MouseEvent, ReactNode, useEffect, useRef, useState } from "react";
-import { IndicadorPublico, SELOS, SeloId, fonte } from "../data/catalogo";
+import { SELOS, SeloId, fonte } from "../data/catalogo";
+import { useTema } from "../lib/tema";
 import { dataBR, fmt } from "../lib/formato";
 
 /** Observa a entrada na tela por três caminhos: IntersectionObserver, checagem no 1º frame e
@@ -59,7 +60,7 @@ export function CountUp({ valor, formato = "dec1", duracao = 1600 }: { valor: nu
 }
 
 /** Barra que preenche ao entrar na tela (progress fill on viewport). */
-export function Barra({ pct, cor = "var(--azul)", rotulo }: { pct: number; cor?: string; rotulo?: string }) {
+export function Barra({ pct, cor = "var(--pri-fill)", rotulo }: { pct: number; cor?: string; rotulo?: string }) {
   const [ref, vis] = useEmTela<HTMLDivElement>();
   return (
     <div ref={ref} className="barra" role="img" aria-label={rotulo}>
@@ -68,7 +69,7 @@ export function Barra({ pct, cor = "var(--azul)", rotulo }: { pct: number; cor?:
   );
 }
 
-export const PulseDot = ({ cor = "var(--verde)" }: { cor?: string }) => <span className="pulse" style={{ ["--c" as string]: cor }} aria-hidden />;
+export const PulseDot = ({ cor = "var(--verde-fill)" }: { cor?: string }) => <span className="pulse" style={{ ["--c" as string]: cor }} aria-hidden />;
 
 /** Card com mouse spotlight (gradiente radial segue o cursor; CSS lê --mx/--my). */
 export function Spot({ as: Tag = "div", className = "", children, ...rest }: { as?: ElementType; className?: string; children: ReactNode; [k: string]: unknown }) {
@@ -85,7 +86,7 @@ export function Selo({ id }: { id: SeloId }) {
 }
 
 /** Sparkline em SVG com desenho por stroke-dashoffset ao entrar na tela. */
-export function Sparkline({ serie, cor = "var(--azul-tx)", altura = 36 }: { serie: [string, number][]; cor?: string; altura?: number }) {
+export function Sparkline({ serie, cor = "var(--pri-marca)", altura = 36 }: { serie: [string, number][]; cor?: string; altura?: number }) {
   const [ref, vis] = useEmTela<SVGSVGElement>();
   if (serie.length < 2) return null;
   const W = 120, H = altura, vs = serie.map(s => s[1]);
@@ -111,50 +112,8 @@ export function RodapeFonte({ fonteId, periodo, coletado }: { fonteId: string; p
   return (
     <p className="rodape-fonte">
       {f?.link ? <a href={f.link} target="_blank" rel="noreferrer">{f.orgao} · {f.nome}</a> : <span>{f?.orgao ?? fonteId}</span>}
-      <span> · ref. {periodo}</span>{coletado && <span> · coletado em {dataBR(coletado)}</span>}
+      <span> · {/^\d/.test(periodo) ? `dado de ${periodo}` : periodo}</span>{coletado && <span> · atualizado em {dataBR(coletado)}</span>}
     </p>
-  );
-}
-
-/** Cartão de indicador público. */
-export function CartaoIndicador({ ind, delay = 0 }: { ind: IndicadorPublico; delay?: number }) {
-  const c = ind.comparador;
-  let leitura: string | null = null;
-  if (c && ind.maior_e_melhor !== undefined && c.periodo === ind.periodo) {
-    const melhor = ind.maior_e_melhor ? ind.valor > c.valor : ind.valor < c.valor;
-    leitura = ind.valor === c.valor ? "igual a Alagoas" : melhor ? "melhor que Alagoas" : "pior que Alagoas";
-  }
-  const maxComp = c ? Math.max(ind.valor, c.valor) : 0;
-  return (
-    <Reveal delay={delay}>
-      <Spot as="article" className="cartao-ind">
-        <header><span className="area-tag">{ind.nome}</span><Selo id={ind.selo} /></header>
-        <div className="valor-linha">
-          <b className="valor">{ind.formato === "brl" ? fmt(ind.valor, "brl") : <CountUp valor={ind.valor} formato={ind.formato} />}</b>
-          {ind.formato !== "brl" && <span className="unid">{ind.unidade}</span>}
-        </div>
-        <div className="meio">
-          <span className="periodo">{ind.periodo}</span>
-          <Sparkline serie={ind.serie} cor={ind.maior_e_melhor === false ? "var(--ambar)" : "var(--azul-tx)"} />
-        </div>
-        {c && (
-          <div className="comp">
-            <div className="comp-l"><span>Penedo</span><Barra pct={(ind.valor / maxComp) * 100} rotulo={`Penedo ${fmt(ind.valor, ind.formato)}`} /><em>{fmt(ind.valor, ind.formato)}</em></div>
-            <div className="comp-l"><span>Alagoas</span><Barra pct={(c.valor / maxComp) * 100} cor="var(--neutro)" rotulo={`Alagoas ${fmt(c.valor, ind.formato)}`} /><em>{fmt(c.valor, ind.formato)}</em></div>
-            {leitura ? <p className={`leitura ${leitura.startsWith("melhor") ? "bom" : leitura.startsWith("pior") ? "ruim" : ""}`}>{leitura} em {c.periodo}</p>
-              : c.periodo !== ind.periodo && <p className="leitura">Alagoas com dado de {c.periodo}: comparar com cautela</p>}
-          </div>
-        )}
-        {ind.aviso && <p className="aviso">{ind.aviso}</p>}
-        <details>
-          <summary>Como ler</summary>
-          <p>{ind.o_que_mede}</p>
-          {ind.conta && <p><b>Conta:</b> {ind.conta}</p>}
-          {ind.ressalva && <p><b>Atenção:</b> {ind.ressalva}</p>}
-        </details>
-        <RodapeFonte fonteId={ind.fonte} periodo={ind.periodo} coletado={ind.coletado_em} />
-      </Spot>
-    </Reveal>
   );
 }
 
@@ -180,10 +139,31 @@ const P: Record<string, string> = {
   cadeado: "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4",
   info: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01",
   globo: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20",
+  pessoas: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
+  economia: "M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6",
+  cofre: "M4 7h16v13H4zM4 7l2-3h12l2 3M12 11v5M9.5 13.5h5",
+  educacao: "M22 9 12 4 2 9l10 5 10-5zM6 11v5c3 2 9 2 12 0v-5",
+  saude: "M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8zM9 12h2v-2h2v2h2v2h-2v2h-2v-2H9z",
+  sol: "M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4",
+  lua: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
+  calc: "M5 3h14v18H5zM8 7h8M8 12h2M14 12h2M8 16h2M14 16h2",
+  campo: "M3 5h18v14H3zM12 5v14M12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM3 9h3v6H3M21 9h-3v6h3",
+  baixo: "M12 5v14M6 13l6 6 6-6",
 };
 export const Icone = ({ n, t = 18 }: { n: keyof typeof P | string; t?: number }) => (
   <svg width={t} height={t} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={P[n]} /></svg>
 );
+
+/** Botão de tema com texto escrito ("Modo claro"/"Modo escuro"): ícone sozinho confunde quem não usa muito computador. */
+export function BotaoTema() {
+  const [t, setT] = useTema();
+  const proximo = t === "light" ? "dark" : "light";
+  return (
+    <button type="button" className="tema-btn" onClick={() => setT(proximo)} aria-label={`Mudar para o modo ${proximo === "dark" ? "escuro" : "claro"}`}>
+      <Icone n={t === "light" ? "lua" : "sol"} /><span>{proximo === "dark" ? "Modo escuro" : "Modo claro"}</span>
+    </button>
+  );
+}
 
 /** Marca: ponto no meandro do rio (Penedo, à margem do São Francisco). */
 export const Marca = ({ t = 34 }: { t?: number }) => (

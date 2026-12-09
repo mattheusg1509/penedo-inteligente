@@ -29,15 +29,15 @@ export default function Mapa() {
 
   return (
     <>
-      <CabecalhoPagina titulo="Território" sub="Bairros e povoados sobre o contorno oficial do município. O tamanho do ponto acompanha o valor do indicador escolhido."
-        acoes={<label className="campo-inline">Indicador<select value={sel ?? ""} onChange={e => { setSel(Number(e.target.value)); setPick(null); }}>{inds.map(i => <option key={i.id} value={i.id}>{i.nome}</option>)}</select></label>} />
+      <CabecalhoPagina titulo="Mapa" sub="Cada bolinha é um bairro ou povoado. Quanto maior a bolinha, maior o número escolhido. Clique numa bolinha para ver o valor."
+        acoes={<label className="campo-inline">Qual número mostrar?<select value={sel ?? ""} onChange={e => { setSel(Number(e.target.value)); setPick(null); }}>{inds.map(i => <option key={i.id} value={i.id}>{i.nome}</option>)}</select></label>} />
       <div className="duas-col">
         <Reveal className="cartao mapa-cartao">
           {geo ? <Contorno geo={geo} w={600} h={470} pontos={comCoord.map(t => ({
             id: t.id, lon: Number(t.longitude), lat: Number(t.latitude), r: vals[t.id] != null ? 5 + 18 * (vals[t.id] / max) : 4,
             rotulo: vals[t.id] != null || pick?.id === t.id ? t.nome : undefined, ativo: pick?.id === t.id, onClick: () => setPick(t),
           }))} /> : <p className="vazio">Contorno do município indisponível.</p>}
-          <p className="nota">Contorno: IBGE Malhas Territoriais. Pontos: territórios cadastrados com latitude e longitude aproximadas, sem limites oficiais de bairro. {ters.length - comCoord.length > 0 && `${ters.length - comCoord.length} territórios ainda sem coordenada.`}</p>
+          <p className="nota">Contorno oficial do IBGE. A posição das bolinhas é aproximada: Penedo não tem limites oficiais de bairro. {ters.length - comCoord.length > 0 && `${ters.length - comCoord.length} bairros ou povoados ainda sem localização no mapa.`}</p>
         </Reveal>
         <div className="col-lateral">
           {pick && (
@@ -47,8 +47,8 @@ export default function Mapa() {
             </Reveal>
           )}
           <Reveal className="cartao">
-            <h3 className="h-cartao">Ranking por território</h3>
-            {ranking.length === 0 ? <p className="vazio">Nenhum território com dado para “{ind?.nome}”. Os valores por bairro ou povoado entram em “Lançar dados”.</p> : (
+            <h3 className="h-cartao">Do maior para o menor</h3>
+            {ranking.length === 0 ? <p className="vazio">Nenhum bairro ou povoado tem dado de “{ind?.nome}” ainda. Os valores entram em “Lançar dados”.</p> : (
               <ol className="ranking">
                 {ranking.map(t => (
                   <li key={t.id}><button className={pick?.id === t.id ? "on" : ""} onClick={() => setPick(t)}>
