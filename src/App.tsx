@@ -1,27 +1,59 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Suspense, lazy, useEffect } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./auth";
 import Layout from "./components/Layout";
-import Login from "./pages/Login"; import Painel from "./pages/Painel"; import Lancamento from "./pages/Lancamento"; import Usuarios from "./pages/Usuarios"; import Mapa from "./pages/Mapa"; import Cruzamento from "./pages/Cruzamento";
+import { Marca } from "./components/ui";
+import Vitrine from "./pages/Vitrine"; import Metodologia from "./pages/Metodologia"; import Login from "./pages/Login";
+// Telas internas (com Recharts) só carregam depois do login: a vitrine pública fica leve.
+const Painel = lazy(() => import("./pages/Painel")); const Lancamento = lazy(() => import("./pages/Lancamento")); const Usuarios = lazy(() => import("./pages/Usuarios"));
+const Mapa = lazy(() => import("./pages/Mapa")); const Cruzamento = lazy(() => import("./pages/Cruzamento"));
+
 export default function App() {
+  const { profile } = useAuth();
+  const { pathname, hash } = useLocation();
+  useEffect(() => { if (!hash) scrollTo(0, 0); else document.getElementById(hash.slice(1))?.scrollIntoView(); }, [pathname, hash]);
+  return (
+    <Routes>
+      {/* Público: vitrine e metodologia */}
+      <Route path="/" element={<Vitrine />} />
+      <Route path="/metodologia" element={<Metodologia />} />
+      <Route path="/entrar" element={profile?.ativo ? <Navigate to="/painel" replace /> : profile ? <Pendente /> : <Login />} />
+      {/* Restrito: servidores ativos */}
+      <Route path="/*" element={<Privado />} />
+    </Routes>
+  );
+}
+
+function Privado() {
   const { profile, loading } = useAuth();
-  if (loading) return <p className="center">Carregando…</p>;
-  if (!profile) return <Login />;
+  if (loading) return <div className="tela-centro"><Marca t={44} /><p className="sub">Carregando…</p></div>;
+  if (!profile) return <Navigate to="/entrar" replace />;
   if (!profile.ativo) return <Pendente />;
   const r = profile.role;
   return (
     <Layout>
-      <Routes>
-        <Route path="/" element={<Painel />} />
+      <Suspense fallback={<p className="sub">Carregando…</p>}><Routes>
+        <Route path="/painel" element={<Painel />} />
         <Route path="/mapa" element={<Mapa />} />
         <Route path="/cruzamento" element={<Cruzamento />} />
         {(r === "secretario" || r === "admin") && <Route path="/lancamento" element={<Lancamento />} />}
         {r === "admin" && <Route path="/usuarios" element={<Usuarios />} />}
-        <Route path="*" element={<Navigate to="/" />} />
-      </Routes>
+        <Route path="*" element={<Navigate to="/painel" replace />} />
+      </Routes></Suspense>
     </Layout>
   );
 }
+
 function Pendente() {
   const { signOut } = useAuth();
-  return <div className="center card"><h2>Acesso aguardando ativação</h2><p>Seu cadastro foi criado. Um administrador precisa ativar seu perfil.</p><button onClick={signOut}>Sair</button></div>;
+  return (
+    <div className="tela-centro">
+      <div className="form-card">
+        <Marca t={44} />
+        <h1>Acesso aguardando ativação</h1>
+        <p className="sub">Seu cadastro foi criado. Um administrador precisa ativar o perfil e definir sua secretaria.</p>
+        <button className="btn btn-sec" onClick={signOut}>Sair</button>
+      </div>
+    </div>
+  );
 }

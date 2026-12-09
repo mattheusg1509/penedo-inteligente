@@ -1,23 +1,49 @@
-import { FormEvent, useState } from "react"; import { supabase } from "../lib/supabase";
+import { FormEvent, useState } from "react";
+import { Link } from "react-router-dom";
+import { supabase } from "../lib/supabase";
+import { publicos } from "../data/catalogo";
+import Contorno from "../components/Contorno";
+import { Icone, Marca } from "../components/ui";
+
 export default function Login() {
   const [email, setEmail] = useState(""); const [senha, setSenha] = useState(""); const [nome, setNome] = useState("");
-  const [modo, setModo] = useState<"entrar" | "cadastrar">("entrar"); const [msg, setMsg] = useState("");
+  const [modo, setModo] = useState<"entrar" | "cadastrar">("entrar");
+  const [msg, setMsg] = useState<{ tipo: "ok" | "erro"; txt: string } | null>(null);
+  const [enviando, setEnviando] = useState(false);
   async function enviar(e: FormEvent) {
-    e.preventDefault(); setMsg("");
+    e.preventDefault(); setMsg(null); setEnviando(true);
     const { error } = modo === "entrar"
       ? await supabase.auth.signInWithPassword({ email, password: senha })
       : await supabase.auth.signUp({ email, password: senha, options: { data: { nome } } });
-    if (error) setMsg(error.message); else if (modo === "cadastrar") setMsg("Cadastro criado. Aguarde a ativação pelo administrador.");
+    setEnviando(false);
+    if (error) setMsg({ tipo: "erro", txt: error.message });
+    else if (modo === "cadastrar") setMsg({ tipo: "ok", txt: "Cadastro criado. Aguarde a ativação pelo administrador." });
   }
   return (
-    <form className="center card" onSubmit={enviar}>
-      <h2>PENEDO INTELIGENTE</h2><p className="mt">Acesso restrito a servidores autorizados</p>
-      {modo === "cadastrar" && <input placeholder="Nome" value={nome} onChange={e => setNome(e.target.value)} required />}
-      <input type="email" placeholder="E-mail" value={email} onChange={e => setEmail(e.target.value)} required />
-      <input type="password" placeholder="Senha" minLength={8} value={senha} onChange={e => setSenha(e.target.value)} required />
-      <button className="primary">{modo === "entrar" ? "Entrar" : "Cadastrar"}</button>
-      <button type="button" onClick={() => setModo(modo === "entrar" ? "cadastrar" : "entrar")}>{modo === "entrar" ? "Criar conta" : "Já tenho conta"}</button>
-      {msg && <p className="mt">{msg}</p>}
-    </form>
+    <div className="login">
+      <aside className="login-arte">
+        <Link to="/" className="logo"><Marca /><span>Penedo <b>Inteligente</b></span></Link>
+        <div className="login-mapa"><Contorno geo={publicos.malha} w={480} h={380} /></div>
+        <div>
+          <h2>Inteligência de dados para a gestão de Penedo</h2>
+          <p>Indicadores das secretarias e dados oficiais no mesmo lugar, com origem e auditoria de cada número.</p>
+        </div>
+      </aside>
+      <main className="login-form">
+        <form onSubmit={enviar} className="form-card">
+          <Link to="/" className="voltar"><Icone n="seta" t={14} /> Voltar à página pública</Link>
+          <h1>{modo === "entrar" ? "Entrar no painel" : "Criar acesso"}</h1>
+          <p className="sub">Acesso restrito a servidores autorizados.</p>
+          {modo === "cadastrar" && <label>Nome<input value={nome} onChange={e => setNome(e.target.value)} required autoComplete="name" /></label>}
+          <label>E-mail<input type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email" /></label>
+          <label>Senha<input type="password" minLength={8} value={senha} onChange={e => setSenha(e.target.value)} required autoComplete={modo === "entrar" ? "current-password" : "new-password"} /></label>
+          <button className="btn btn-pri brilho largo" disabled={enviando}>{enviando ? "Aguarde…" : modo === "entrar" ? "Entrar" : "Cadastrar"}</button>
+          {msg && <p className={`msg msg-${msg.tipo}`} role="status">{msg.txt}</p>}
+          <p className="troca">{modo === "entrar" ? "Ainda não tem acesso?" : "Já tem conta?"}{" "}
+            <button type="button" className="link" onClick={() => { setModo(modo === "entrar" ? "cadastrar" : "entrar"); setMsg(null); }}>{modo === "entrar" ? "Criar conta" : "Entrar"}</button></p>
+          {modo === "cadastrar" && <p className="nota">O cadastro nasce desativado. Um administrador libera o acesso e define seu perfil e sua secretaria.</p>}
+        </form>
+      </main>
+    </div>
   );
 }
