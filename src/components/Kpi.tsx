@@ -59,6 +59,18 @@ export function CartaoKpi({ p, i, destaque = false }: { p: Painel; i: Indicador;
   );
 }
 
+/** Duas barras finas: Penedo (azul) contra a referência (cinza), na mesma escala. Só reforça a frase ao lado. */
+function ParBarras({ l }: { l: Leitura }) {
+  const m = Math.max(Math.abs(l.pen), Math.abs(l.ref)) || 1;
+  const w = (v: number) => `${Math.max(3, Math.abs(v) / m * 100)}%`;
+  return (
+    <span className="leit-barras" aria-hidden>
+      <i className="b-pen" style={{ width: w(l.pen) }} />
+      <i className="b-ref" style={{ width: w(l.ref) }} />
+    </span>
+  );
+}
+
 export function ItemLeitura({ p, i, l }: { p: Painel; i: Indicador; l: Leitura }) {
   const s = SEV[l.sev], a = ASSUNTOS.find(x => x.id === i.assunto);
   return (
@@ -66,11 +78,11 @@ export function ItemLeitura({ p, i, l }: { p: Painel; i: Indicador; l: Leitura }
       <Link to={`/indicador/${encodeURIComponent(i.id)}`} className={`leit tom-${s.tom}`}>
         <span className="leit-ic"><Icone n={s.icone} t={18} /></span>
         <span className="leit-corpo">
-          <span className="leit-tag">{s.rot} · {a?.nome}</span>
           <b>{tituloLeitura(i, l)}</b>
-          <span className="leit-txt">{fraseLeitura(i, l)} <span className="mt">{fonteCurta(p, i.fontes[0])}</span></span>
+          <span className="leit-txt">{fraseLeitura(i, l)}</span>
+          <span className="leit-tag"><em>{s.rot}</em> {a?.nome}, {fonteCurta(p, i.fontes[0])}</span>
         </span>
-        <Icone n="seta" t={16} />
+        <ParBarras l={l} />
       </Link>
     </li>
   );

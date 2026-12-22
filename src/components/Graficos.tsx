@@ -17,9 +17,9 @@ export function LinhaTempo({ i, altura = 280, regiao = false }: { i: Indicador; 
   const [t] = useTema();
   const cores: Record<string, { cor: string; tr?: string; w: number }> = {
     pen: { cor: c.linha, w: 3 },
-    rs: { cor: t === "light" ? "#B57A00" : "#F5B841", w: 2, tr: "2 4" },
-    al: { cor: t === "light" ? "#55657E" : "#9DB0CC", w: 2 },
-    br: { cor: t === "light" ? "#8391A6" : "#6F85A8", w: 2, tr: "6 4" },
+    rs: { cor: t === "light" ? "#855600" : "#F0B233", w: 2, tr: "2 4" },
+    al: { cor: t === "light" ? "#55617A" : "#A4B2CF", w: 2 },
+    br: { cor: t === "light" ? "#8B96AB" : "#7083A8", w: 2, tr: "6 4" },
   };
   // a comparação com o estado só faz sentido para taxa; contagem mostra só Penedo
   const usar = SERIES.filter(s => s.k === "pen" || (!i.soma && (s.k !== "rs" || regiao) && serie(i, s.k).length >= 2));

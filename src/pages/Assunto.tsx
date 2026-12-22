@@ -62,13 +62,12 @@ export default function Assunto() {
       <header className="ass-cab" style={{ ["--cor" as string]: a.cor }}>
         <span className="ass-ic"><Icone n={a.icone} t={30} /></span>
         <div>
-          <p className="eyebrow">Painel de Penedo · {a.nome}</p>
           <h1>{a.nome}</h1>
           <p className="lead">{a.intro}</p>
           {p && <p className="ass-resumo">
             <span>{total} indicadores</span>
             {ruins.length > 0 && <span className="chip tom-ruim"><Icone n="alerta" t={14} /> {ruins.length} pede{ruins.length > 1 ? "m" : ""} atenção</span>}
-            {boas.length > 0 && <span className="chip tom-bom"><Icone n="ok" t={14} /> {boas.length} vai bem</span>}
+            {boas.length > 0 && <span className="chip tom-bom"><Icone n="ok" t={14} /> {boas.length} {boas.length > 1 ? "vão" : "vai"} bem</span>}
           </p>}
         </div>
       </header>
