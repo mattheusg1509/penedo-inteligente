@@ -8,7 +8,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   async function load(uid?: string) {
     if (!uid) { setProfile(null); setLoading(false); return; }
-    const { data } = await supabase.from("profiles").select("*").eq("id", uid).single();
+    let { data } = await supabase.from("profiles").select("*").eq("id", uid).maybeSingle();
+    if (!data) {
+      // conta do EVA entrando no Penedo pela 1ª vez: cria o pedido de acesso (inativo)
+      await supabase.rpc("pedir_acesso");
+      ({ data } = await supabase.from("profiles").select("*").eq("id", uid).maybeSingle());
+    }
     setProfile(data as Profile | null); setLoading(false);
   }
   useEffect(() => {
