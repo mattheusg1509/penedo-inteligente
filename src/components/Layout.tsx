@@ -24,6 +24,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <nav aria-label="Painel">
           <span className="grupo">Ver os números</span>
           <Item to="/painel" ico="painel" nome="Resumo" diz="Todos os números e a evolução" />
+          <Item to="/dados/saude" ico="saude" nome="Painel de dados oficiais" diz="Saúde, educação, assistência e mais" />
           <Item to="/mapa" ico="mapa" nome="Mapa" diz="Os números por bairro e povoado" />
           <Item to="/cruzamento" ico="cruz" nome="Comparar" diz="Um número anda junto com outro?" />
           {(r === "secretario" || r === "admin") && <><span className="grupo">Trabalhar</span>

@@ -32,3 +32,11 @@ Público principal: servidores e moradores sem costume com dados. Regras do novo
 - **Modo claro e escuro**: claro é o padrão (ou segue o sistema); a escolha fica salva em `localStorage` na chave `penedo.tema`. Script síncrono no `index.html` evita piscar. Tokens por papel em `styles.css` (`*-fill` para preenchimento, `*-tx` para texto), contraste AA medido nos dois temas. Gráficos do Recharts pegam as cores de `useCoresGrafico()`.
 - **Efeitos da Biblioteca de Efeitos**: ScrollStepper canônico no "Como funciona", reveal com fix de load, count-up, barras que enchem, contorno desenhado, brilho no botão. Troca de aba usa animação CSS pura (não depende de IntersectionObserver).
 - **Painel interno**: menu com uma linha explicando cada item, filtro por área, frase automática sobre a evolução ("subiu X% desde…"), tabela recolhida, "Comparar dois números" com resultado escrito em português.
+
+## Painel de dados oficiais (22/12/2026)
+
+- `npm run painel` (scripts/montar-painel.mjs) gera `src/data/painel.json`: ~400 indicadores de Penedo com série, Alagoas, Brasil, 6ª Região de Saúde, os 102 municípios (posição) e os vizinhos.
+- Fontes: base do observatório Planejare Dados (planejareconsultoria.com.br/dados/data, 17 fontes: DATASUS SIM/SINASC/SIH/SIA/CNES/SINAN, SISAB, vacinação, FNS, SIOPS, SICONFI, CGU, ANS, InfoDengue, MDS, IBGE) e IBGE Cidades (Censo Escolar e IDEB/INEP).
+- Leituras por regra (mesmos limiares do observatório): ≥20% pior que AL = alerta; 10–20% = atenção; ≥10% melhor = ponto forte; variação ≥10% em 3 períodos = melhora/piora. Contagem não se compara com o estado; período incompleto fica de fora.
+- Telas: `/` (resumo e leitura em um minuto), `/dados/:assunto` (saude, educacao, assistencia, economia, saneamento, populacao), `/indicador/:id` (ficha com linha do tempo, posição entre os 102, vizinhos, tabela e fonte), `/indicadores` (busca).
+- Nomes curtos dos cartões: `CURTOS` em src/lib/painel.ts. Destaques e grupos: src/data/assuntos.ts.
