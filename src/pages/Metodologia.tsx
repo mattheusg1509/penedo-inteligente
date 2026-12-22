@@ -3,9 +3,29 @@ import { dataBR } from "../lib/formato";
 import LayoutPublico from "../components/LayoutPublico";
 import { CabecalhoPagina, Icone, Reveal } from "../components/ui";
 import { useAuth } from "../auth";
+import { usePainel } from "../lib/painel";
 import Layout from "../components/Layout";
 
 const SIT = { ok: ["ok", "Funcionando"], fora: ["fora", "Fora do ar"], interno: ["interno", "Dado interno"] } as const;
+
+function FontesPainel() {
+  const { p } = usePainel();
+  if (!p) return <p className="nota">Carregando as fontes do painel…</p>;
+  const n: Record<string, number> = {};
+  for (const i of p.indicadores) for (const f of new Set(i.fontes)) n[f] = (n[f] || 0) + 1;
+  const lista = Object.entries(p.fontes).filter(([k]) => n[k]).sort((a, b) => n[b[0]] - n[a[0]]);
+  return (
+    <div className="tabela-wrap">
+      <table className="tabela">
+        <thead><tr><th>Fonte</th><th>Órgão</th><th>Números no painel</th><th>Buscado em</th></tr></thead>
+        <tbody>{lista.map(([k, f]) => (
+          <tr key={k}><td>{f.link ? <a href={f.link} target="_blank" rel="noreferrer">{f.nome}</a> : f.nome}{f.defasagem && <small>Atraso típico: {f.defasagem}</small>}</td>
+            <td>{f.orgao}</td><td className="num">{n[k]}</td><td>{f.coletado_em ? dataBR(f.coletado_em) : "—"}</td></tr>
+        ))}</tbody>
+      </table>
+    </div>
+  );
+}
 
 function Conteudo() {
   return (
@@ -45,7 +65,14 @@ function Conteudo() {
             ))}</tbody>
           </table>
         </div>
-        <p className="nota">MDS: em {FONTES_TESTADAS_EM} o serviço MI Social redirecionava para a página de avisos do ministério. O coletor do projeto continua pronto e volta a funcionar quando o serviço retornar.</p>
+        <p className="nota">MDS: em {FONTES_TESTADAS_EM} o serviço MI Social não respondia ao coletor próprio deste projeto. Os números do Cadastro Único e do Bolsa Família do painel vêm do observatório Planejare Dados, que os coletou (veja a tabela de fontes do painel acima).</p>
+      </Reveal>
+
+      <Reveal as="section" className="bloco">
+        <h2>Fontes do painel de dados</h2>
+        <p>O painel por assunto (saúde, educação, assistência, trabalho, saneamento e população) usa a base do observatório <a href="https://planejareconsultoria.com.br/dados/municipio/?m=penedo" target="_blank" rel="noreferrer">Planejare Dados</a>, que coleta estas fontes oficiais para os 102 municípios de Alagoas, e o Censo Escolar e o IDEB direto do IBGE Cidades. Alertas e pontos fortes saem de regras escritas: 20% ou mais pior que Alagoas é alerta; de 10% a 20%, atenção; 10% ou mais melhor, ponto forte; ano incompleto não entra na comparação.</p>
+        <FontesPainel />
+        <p className="nota">Para atualizar: <code>node scripts/montar-painel.mjs</code> e publicar de novo.</p>
       </Reveal>
 
       <Reveal as="section" className="bloco">

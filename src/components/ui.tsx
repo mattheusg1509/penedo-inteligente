@@ -149,6 +149,14 @@ const P: Record<string, string> = {
   calc: "M5 3h14v18H5zM8 7h8M8 12h2M14 12h2M8 16h2M14 16h2",
   campo: "M3 5h18v14H3zM12 5v14M12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM3 9h3v6H3M21 9h-3v6h3",
   baixo: "M12 5v14M6 13l6 6 6-6",
+  mao: "M11 14h2a2 2 0 0 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16M7 20l1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.8-2.9l-4.2 3.9M2 15l6 6M19.5 8.5a2.5 2.5 0 0 0-3.5-3.5L15 6l-1-1a2.5 2.5 0 0 0-3.5 3.5L15 13z",
+  gota: "M12 2.7s-6.5 7.1-6.5 11.8a6.5 6.5 0 0 0 13 0C18.5 9.8 12 2.7 12 2.7z",
+  alerta: "M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01",
+  ok: "M22 11.1V12a10 10 0 1 1-5.9-9.1M22 4 12 14l-3-3",
+  sobe: "M22 7 13.5 15.5l-5-5L2 17M16 7h6v6",
+  desce: "M22 17 13.5 8.5l-5 5L2 7M16 17h6v-6",
+  busca: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3",
+  lista: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
 };
 export const Icone = ({ n, t = 18 }: { n: keyof typeof P | string; t?: number }) => (
   <svg width={t} height={t} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={P[n]} /></svg>

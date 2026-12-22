@@ -1,128 +1,164 @@
-// Página pública: feita para quem não lida com dados no dia a dia.
-// 1) o retrato da cidade em 3 números  2) escolha um assunto  3) cada pergunta respondida com número + desenho + explicação
-// 4) como os números chegam aqui  5) o que significa cada etiqueta. Toda resposta mostra a fonte e a data.
-import { KeyboardEvent, useRef } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+// Página inicial pública: o painel de Penedo.
+// 1) retrato da cidade  2) leitura em um minuto (o que pede atenção / o que vai bem, por regra)
+// 3) os seis assuntos  4) números de destaque  5) como funciona. Todo número traz período e fonte.
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import LayoutPublico from "../components/LayoutPublico";
 import Contorno from "../components/Contorno";
-import CartaoResposta from "../components/Resposta";
 import ScrollStepper from "../components/ScrollStepper";
-import { SELOS, SeloId, publicos } from "../data/catalogo";
-import { TEMAS, indicadoresDo } from "../data/historias";
-import { dataBR, fmt } from "../lib/formato";
+import { CartaoKpi, Esqueleto, ItemLeitura } from "../components/Kpi";
+import { publicos } from "../data/catalogo";
+import { ASSUNTOS } from "../data/assuntos";
+import { indice, ordenar, Painel, SEV, Sev, usePainel, valorRef, valorTela } from "../lib/painel";
+import { dataBR } from "../lib/formato";
 import { CountUp, Icone, PulseDot, Reveal } from "../components/ui";
 import { useAuth } from "../auth";
 
-const ind = (id: string) => publicos.indicadores.find(i => i.id === id);
-
 const PASSOS = [
-  { titulo: "Buscamos os números nos sites oficiais", texto: "Um programa visita o IBGE, o Ministério da Saúde, o Tesouro Nacional e outras fontes públicas e copia os números de Penedo. Ninguém digita nada à mão." },
-  { titulo: "Conferimos antes de mostrar", texto: "Se uma fonte sai do ar, o último número bom continua na tela com um aviso. Número que não existe aparece como “—”, nunca como zero." },
-  { titulo: "Explicamos com desenho", texto: "Cada número vira uma pergunta simples, com um desenho e uma explicação sem palavras técnicas." },
-  { titulo: "Mostramos de onde veio", texto: "Embaixo de cada número fica a fonte, o ano a que ele se refere e o dia em que foi buscado. Qualquer pessoa pode conferir no site original." },
+  { titulo: "Buscamos os números nos sistemas oficiais", texto: "Programas visitam o DATASUS, o IBGE, o INEP, o Ministério do Desenvolvimento Social, o Fundo Nacional de Saúde, o Tesouro e outras fontes públicas. Ninguém digita número à mão." },
+  { titulo: "Conferimos e comparamos", texto: "Cada número de Penedo é posto ao lado de Alagoas, do Brasil, dos municípios vizinhos e dos 102 municípios do estado, sempre no mesmo período." },
+  { titulo: "Regras escritas apontam o que olhar", texto: "Se Penedo está 20% ou mais pior que Alagoas, vira alerta; 10% melhor, ponto forte. Ano incompleto não entra na comparação. Nenhuma leitura é opinião." },
+  { titulo: "Mostramos de onde veio", texto: "Embaixo de cada número fica a fonte, o período e se o dado ainda é provisório. Qualquer pessoa pode conferir no site original." },
 ];
+const DESTAQUES = ["pop.total", "sim.tmi_3a", "ideb.ai", "mds.pct_cad", "san.pct_esgoto_adequado", "econ.pib_per_capita", "sinasc.pct_prenatal_7mais", "cnes.vinculos_medicos_sus_por_mil_hab"];
 
 export default function Vitrine() {
   const { profile } = useAuth();
-  const [params, setParams] = useSearchParams();
-  const atual = TEMAS.find(t => t.id === params.get("assunto")) ?? TEMAS[0];
-  const idx = TEMAS.indexOf(atual);
-  const abasRef = useRef<HTMLDivElement>(null);
-  const escolher = (k: number, focar = false) => {
-    const t = TEMAS[(k + TEMAS.length) % TEMAS.length];
-    setParams(p => { p.set("assunto", t.id); return p; }, { replace: true, preventScrollReset: true });
-    if (focar) abasRef.current?.querySelector<HTMLButtonElement>(`#aba-${t.id}`)?.focus();
-  };
-  // Padrão ARIA de abas: setas mudam de assunto, Home/End vão ao primeiro e ao último
-  const teclas = (e: KeyboardEvent) => {
-    const mapa: Record<string, number> = { ArrowRight: idx + 1, ArrowLeft: idx - 1, Home: 0, End: TEMAS.length - 1 };
-    if (e.key in mapa) { e.preventDefault(); escolher(mapa[e.key], true); }
-  };
-  const pop = ind("pop_estimada"), km = ind("area"), rec = ind("receitas");
-  const selosUsados = [...new Set(publicos.indicadores.map(i => i.selo))] as SeloId[];
-
+  const { p } = usePainel();
   return (
     <LayoutPublico>
       <section className="inicio">
         <div className="inicio-fundo" aria-hidden />
         <div>
-          <Reveal><p className="etiqueta"><PulseDot /> Atualizado em {dataBR(publicos.coletado_em)}</p></Reveal>
-          <Reveal delay={80}><h1>Os números de Penedo, <em>explicados de um jeito simples</em>.</h1></Reveal>
-          <Reveal delay={160}><p className="lead">Escolha um assunto e veja a resposta em número e em desenho. Todos os dados vêm de órgãos oficiais e mostram de onde vieram.</p></Reveal>
+          <Reveal><p className="etiqueta"><PulseDot /> Dados oficiais · atualizados em {dataBR(p?.observatorio_em ?? publicos.coletado_em)}</p></Reveal>
+          <Reveal delay={80}><h1>Penedo em <em>números</em>.</h1></Reveal>
+          <Reveal delay={160}><p className="lead">
+            Saúde, educação, assistência social, trabalho, saneamento e população: {p ? <><b>{p.indicadores.length} indicadores</b> de <b>{Object.keys(p.fontes).length} fontes oficiais</b></> : "Centenas de indicadores de fontes oficiais"}, comparados com Alagoas, com o Brasil e com os 102 municípios do estado. Clique em qualquer número para ver a história dele.
+          </p></Reveal>
           <Reveal delay={240} className="inicio-ctas">
-            <a href="#assuntos" className="btn btn-pri brilho">Escolher um assunto <Icone n="baixo" t={18} /></a>
-            <a href="#como-funciona" className="btn btn-sec">Como funciona</a>
+            <Link to="/dados/saude" className="btn btn-pri brilho">Abrir o painel <Icone n="seta" t={18} /></Link>
+            <Link to="/indicadores" className="btn btn-sec"><Icone n="busca" t={18} /> Procurar um número</Link>
           </Reveal>
         </div>
         <Reveal delay={120}>
           <div className="retrato">
-            <div className="retrato-cab"><b>Penedo · Alagoas</b><span>Contorno oficial do IBGE</span></div>
+            <div className="retrato-cab"><b>Penedo · Alagoas</b><span>{p?.municipio.rs ?? "6ª Região de Saúde"}</span></div>
             <Contorno geo={publicos.malha} w={520} h={330} />
-            <div className="fatos">
-              <div className="fato"><b>{pop ? <CountUp valor={pop.valor} formato="int" /> : "—"}</b><span>moradores ({pop?.periodo})</span></div>
-              <div className="fato"><b>{km ? <CountUp valor={km.valor} formato="dec1" /> : "—"}</b><span>km² de área</span></div>
-              <div className="fato"><b>{rec ? `R$ ${fmt(rec.valor / 1e6, "int")} mi` : "—"}</b><span>arrecadados em {rec?.periodo}</span></div>
-            </div>
+            <Fatos p={p} />
           </div>
         </Reveal>
       </section>
 
-      <section id="assuntos" className="secao">
+      <section className="secao" id="leitura">
         <Reveal className="secao-cab">
-          <h2>Sobre o que você quer saber?</h2>
-          <p>Clique em um assunto. As respostas aparecem logo abaixo.</p>
+          <h2>Leitura em um minuto</h2>
+          <p>O que as regras encontraram ao comparar Penedo com a média de Alagoas e com o próprio passado.</p>
         </Reveal>
-        <div className="abas" role="tablist" aria-label="Assuntos" ref={abasRef} onKeyDown={teclas}>
-          {TEMAS.map((t, k) => (
-            <button key={t.id} id={`aba-${t.id}`} role="tab" type="button" className="aba" aria-selected={k === idx} aria-controls="painel-assunto" tabIndex={k === idx ? 0 : -1}
-              onClick={() => escolher(k)}>
-              <span className="aba-ico"><Icone n={t.icone} t={24} /></span>
-              <b>{t.curto}</b>
-              <small>{indicadoresDo(t.id).length} {indicadoresDo(t.id).length === 1 ? "pergunta" : "perguntas"}</small>
-            </button>
-          ))}
-          <div className="aba-trilho" aria-hidden><i style={{ left: `${idx * 20}%` }} /></div>
-        </div>
+        {p ? <Leitura p={p} /> : <Esqueleto n={4} />}
+      </section>
 
-        <div id="painel-assunto" role="tabpanel" aria-labelledby={`aba-${atual.id}`} key={atual.id} className="entra">
-          <div className="tema-cab">
-            <span className="aba-ico"><Icone n={atual.icone} t={26} /></span>
-            <div><h3>{atual.nome}</h3><p>{atual.intro}</p></div>
-          </div>
-          <div className="respostas">
-            {indicadoresDo(atual.id).map(i => <CartaoResposta key={i.id} ind={i} />)}
-          </div>
+      <section className="secao" id="assuntos">
+        <Reveal className="secao-cab">
+          <h2>Escolha um assunto</h2>
+          <p>Cada assunto abre um painel com os principais números, gráficos e a comparação com os vizinhos.</p>
+        </Reveal>
+        <div className="grade-assuntos">
+          {ASSUNTOS.map((a, k) => <Reveal key={a.id} delay={k * 60}><CartaoAssunto p={p} id={a.id} /></Reveal>)}
         </div>
+      </section>
+
+      <section className="secao">
+        <Reveal className="secao-cab">
+          <h2>Números que contam a história da cidade</h2>
+          <p>Um de cada assunto. A seta compara com a média de Alagoas no mesmo período.</p>
+        </Reveal>
+        {p ? <div className="grade-kpi">{DESTAQUES.map(id => indice(p)[id]).filter(Boolean).map(i => <CartaoKpi key={i.id} p={p} i={i} destaque />)}</div> : <Esqueleto n={8} />}
       </section>
 
       <section id="como-funciona" className="secao">
         <Reveal className="secao-cab">
           <h2>Como os números chegam aqui</h2>
-          <p>Quatro passos, sempre os mesmos, para todos os números da página.</p>
+          <p>Quatro passos, sempre os mesmos, para todos os números do painel.</p>
         </Reveal>
         <ScrollStepper passos={PASSOS} />
-      </section>
-
-      <section className="secao">
-        <Reveal className="secao-cab">
-          <h2>O que significa cada etiqueta</h2>
-          <p>Todo número tem uma etiqueta colorida dizendo de onde ele veio.</p>
-        </Reveal>
-        <div className="grade-selos">
-          {selosUsados.map((s, k) => (
-            <Reveal key={s} delay={k * 80}>
-              <div className="selo-card"><span className={`selo selo-${s}`}>{SELOS[s].curto}</span><p>{SELOS[s].explica}</p></div>
-            </Reveal>
-          ))}
-        </div>
         <Reveal className="cta-final" style={{ marginTop: 28 }}>
           <div>
             <h3>Trabalha na Prefeitura de Penedo?</h3>
-            <p>O painel das secretarias reúne os números internos, o mapa por bairro e povoado e o lançamento de dados de cada área. O acesso é liberado pela administração.</p>
+            <p>O painel das secretarias junta estes números aos dados internos de cada área, ao mapa por bairro e povoado e ao lançamento de dados. O acesso é liberado pela administração.</p>
           </div>
           <Link to={profile?.ativo ? "/painel" : "/entrar"} className="btn btn-pri brilho">{profile?.ativo ? "Abrir o painel" : "Entrar no painel"} <Icone n="seta" t={16} /></Link>
         </Reveal>
       </section>
     </LayoutPublico>
+  );
+}
+
+function Fatos({ p }: { p: Painel | null }) {
+  const ix = p ? indice(p) : null;
+  const pop = ix ? valorRef(ix["pop.total"]) : null, km = ix ? valorRef(ix["terr.area_km2"]) : null;
+  return (
+    <div className="fatos">
+      <div className="fato"><b>{pop ? <CountUp valor={pop} formato="int" /> : "—"}</b><span>moradores (2026)</span></div>
+      <div className="fato"><b>{km ? <CountUp valor={km} formato="dec1" /> : "—"}</b><span>km² de área</span></div>
+      <div className="fato"><b>{p ? <CountUp valor={p.indicadores.length} formato="int" /> : "—"}</b><span>indicadores no painel</span></div>
+    </div>
+  );
+}
+
+function Leitura({ p }: { p: Painel }) {
+  const [todas, setTodas] = useState(false);
+  const ix = indice(p);
+  const conta = (s: Sev) => p.leituras.filter(l => l.sev === s).length;
+  const ruins = ordenar(p, p.leituras.filter(l => SEV[l.sev].tom === "ruim"), !todas), boas = ordenar(p, p.leituras.filter(l => SEV[l.sev].tom === "bom"), !todas);
+  const n = todas ? 99 : 6;
+  return (
+    <>
+      <div className="contas">
+        {([["alerta", "alertas", "20% ou mais pior que Alagoas"], ["atencao", "pontos de atenção", "de 10% a 20% pior que Alagoas"],
+          ["forte", "pontos fortes", "10% ou mais melhor que Alagoas"], ["melhora", "melhoras", "avançou 10% ou mais em três períodos"]] as const).map(([s, rot, ex]) => (
+          <div key={s} className={`conta tom-${SEV[s].tom} conta-${s}`}><b><CountUp valor={conta(s)} formato="int" /></b><span>{rot}</span><small>{ex}</small></div>
+        ))}
+      </div>
+      <div className="leituras">
+        <div>
+          <h3 className="leit-cab"><Icone n="alerta" t={20} /> O que pede atenção <span>{ruins.length}</span></h3>
+          <ul className="lista-leit">{ruins.slice(0, n).map(l => <ItemLeitura key={l.id} p={p} i={ix[l.i]} l={l} />)}</ul>
+        </div>
+        <div>
+          <h3 className="leit-cab bom"><Icone n="ok" t={20} /> O que vai bem <span>{boas.length}</span></h3>
+          <ul className="lista-leit">{boas.slice(0, n).map(l => <ItemLeitura key={l.id} p={p} i={ix[l.i]} l={l} />)}</ul>
+        </div>
+      </div>
+      {(ruins.length > 6 || boas.length > 6) && (
+        <p className="centro"><button type="button" className="btn btn-sec" onClick={() => setTodas(!todas)}>{todas ? "Mostrar menos" : `Ver todas as ${p.leituras.length} leituras`}</button></p>
+      )}
+    </>
+  );
+}
+
+function CartaoAssunto({ p, id }: { p: Painel | null; id: string }) {
+  const a = ASSUNTOS.find(x => x.id === id)!;
+  const ix = p ? indice(p) : null;
+  const lei = p ? p.leituras.filter(l => ix![l.i]?.assunto === a.id) : [];
+  const ruins = lei.filter(l => SEV[l.sev].tom === "ruim").length, boas = lei.filter(l => SEV[l.sev].tom === "bom").length;
+  const n = p ? p.indicadores.filter(i => i.assunto === a.id).length : 0;
+  return (
+    <Link to={`/dados/${a.id}`} className="cartao-assunto" style={{ ["--cor" as string]: a.cor }}>
+      <span className="ca-ic"><Icone n={a.icone} t={26} /></span>
+      <span className="ca-nome">{a.nome}</span>
+      <span className="ca-frase">{a.frase}</span>
+      <span className="ca-nums">
+        {ix && a.destaques.slice(0, 3).map(d => ix[d]).filter(Boolean).map(i => {
+          const v = valorTela(i, valorRef(i));
+          return <span key={i.id}><b>{v.v}</b><small>{i.curto || i.nome}</small></span>;
+        })}
+      </span>
+      <span className="ca-pe">
+        {p && <span>{n} indicadores</span>}
+        {ruins > 0 && <span className="chip tom-ruim"><Icone n="alerta" t={14} /> {ruins} pede{ruins > 1 ? "m" : ""} atenção</span>}
+        {boas > 0 && <span className="chip tom-bom"><Icone n="ok" t={14} /> {boas} vai bem</span>}
+        <span className="ca-ir">Abrir <Icone n="seta" t={16} /></span>
+      </span>
+    </Link>
   );
 }

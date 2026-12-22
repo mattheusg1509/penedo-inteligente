@@ -6,7 +6,9 @@ import { Marca } from "./components/ui";
 import Vitrine from "./pages/Vitrine"; import Metodologia from "./pages/Metodologia"; import Login from "./pages/Login";
 // Telas internas (com Recharts) só carregam depois do login: a vitrine pública fica leve.
 const Painel = lazy(() => import("./pages/Painel")); const Lancamento = lazy(() => import("./pages/Lancamento")); const Usuarios = lazy(() => import("./pages/Usuarios"));
-const Mapa = lazy(() => import("./pages/Mapa")); const Cruzamento = lazy(() => import("./pages/Cruzamento"));
+const Mapa = lazy(() => import("./pages/Mapa"));
+// Painel público por assunto, ficha do número e busca: carregam com o gráfico (Recharts) e os dados.
+const Assunto = lazy(() => import("./pages/Assunto")); const Indicador = lazy(() => import("./pages/Indicador")); const Catalogo = lazy(() => import("./pages/Catalogo")); const Cruzamento = lazy(() => import("./pages/Cruzamento"));
 
 export default function App() {
   const { profile } = useAuth();
@@ -17,6 +19,9 @@ export default function App() {
       {/* Público: vitrine e metodologia */}
       <Route path="/" element={<Vitrine />} />
       <Route path="/metodologia" element={<Metodologia />} />
+      <Route path="/dados/:id" element={<Suspense fallback={<Carregando />}><Assunto /></Suspense>} />
+      <Route path="/indicador/:id" element={<Suspense fallback={<Carregando />}><Indicador /></Suspense>} />
+      <Route path="/indicadores" element={<Suspense fallback={<Carregando />}><Catalogo /></Suspense>} />
       <Route path="/entrar" element={profile?.ativo ? <Navigate to="/painel" replace /> : profile ? <Pendente /> : <Login />} />
       {/* Restrito: servidores ativos */}
       <Route path="/*" element={<Privado />} />
@@ -42,6 +47,10 @@ function Privado() {
       </Routes></Suspense>
     </Layout>
   );
+}
+
+function Carregando() {
+  return <div className="tela-centro"><Marca t={44} /><p className="sub">Carregando os números…</p></div>;
 }
 
 function Pendente() {
