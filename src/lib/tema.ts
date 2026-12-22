@@ -13,7 +13,7 @@ export function aplicarTema(t: TemaCor, persistir = true) {
   const root = document.documentElement;
   root.dataset.theme = t;
   root.style.colorScheme = t;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "light" ? "#F3F6FA" : "#06101F");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "light" ? "#F4F6FA" : "#070F22");
   if (persistir) { try { localStorage.setItem(CHAVE, t); } catch { /* modo privado */ } }
   window.dispatchEvent(new CustomEvent("penedo:tema", { detail: t }));
 }
@@ -32,6 +32,6 @@ export function useTema() {
 export function useCoresGrafico() {
   const [t] = useTema();
   return t === "light"
-    ? { linha: "#2F6FE0", area: "#2F6FE0", grade: "rgba(11,26,48,.10)", eixo: "#55657E", ponto: "#B57A00", fundoTip: "#FFFFFF", bordaTip: "rgba(11,26,48,.14)", textoTip: "#0B1A30" }
-    : { linha: "#7FB2FF", area: "#3D8BFF", grade: "#1C3457", eixo: "#9DB0CC", ponto: "#F5B841", fundoTip: "#0B1A30", bordaTip: "#1C3457", textoTip: "#EAF0FA" };
+    ? { linha: "#1F4FBF", area: "#1F4FBF", grade: "rgba(14,26,51,.09)", eixo: "#55617A", ponto: "#855600", fundoTip: "#FFFFFF", bordaTip: "#C3CCDC", textoTip: "#0E1A33" }
+    : { linha: "#8FB6FF", area: "#3B73E6", grade: "rgba(160,185,235,.14)", eixo: "#A4B2CF", ponto: "#F0B233", fundoTip: "#0D1A36", bordaTip: "rgba(160,185,235,.28)", textoTip: "#EDF1FA" };
 }

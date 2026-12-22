@@ -26,37 +26,24 @@ function aoEntrar(el: Element, cb: () => void, margem = 0) {
 }
 
 /** Reveal on scroll — porte de componentes/reactbits/Reveal.jsx, com o detector de motor parado. */
-export function Reveal({ as: Tag = "div", delay = 0, className = "", style, children, ...rest }:
+/** Bloco de conteúdo. Já foi "reveal on scroll"; hoje o conteúdo aparece sempre, sem esperar animação. */
+export function Reveal({ as: Tag = "div", delay: _d, className = "", style, children, ...rest }:
   { as?: ElementType; delay?: number; className?: string; style?: CSSProperties; children: ReactNode; [k: string]: unknown }) {
-  const ref = useRef<HTMLElement>(null);
-  const [shown, setShown] = useState(false);
-  useEffect(() => { const el = ref.current; if (!el || shown) return; return aoEntrar(el, () => setShown(true), 40); }, [shown]);
-  return <Tag ref={ref} className={`reveal${shown ? " in" : ""} ${className}`} style={delay ? { ...style, transitionDelay: `${delay}ms` } : style} {...rest}>{children}</Tag>;
+  return <Tag className={className} style={style} {...rest}>{children}</Tag>;
 }
 
 /** Hook: dispara uma vez quando o elemento entra na tela. */
 export function useEmTela<T extends Element>() {
-  const ref = useRef<T>(null); const [vis, setVis] = useState(false);
-  useEffect(() => { const el = ref.current; if (!el || vis) return; return aoEntrar(el, () => setVis(true), 30); }, [vis]);
-  return [ref, vis] as const;
+  // o conteúdo aparece sempre: nada depende de animação de entrada para ficar visível
+  const ref = useRef<T>(null);
+  return [ref, true] as const;
 }
 
 const easeOutExpo = (t: number) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
 
-/** Count-up 0 → valor em 1,6 s com easeOutExpo ao entrar na tela. O valor final é sempre o exato. */
-export function CountUp({ valor, formato = "dec1", duracao = 1600 }: { valor: number; formato?: string; duracao?: number }) {
-  const [ref, vis] = useEmTela<HTMLSpanElement>();
-  const [v, setV] = useState(0);
-  useEffect(() => {
-    if (!vis) return;
-    let raf = 0; const t0 = performance.now();
-    const passo = (t: number) => { const k = easeOutExpo((t - t0) / duracao); setV(valor * k); if (k < 1) raf = requestAnimationFrame(passo); };
-    raf = requestAnimationFrame(passo);
-    const fim = setTimeout(() => setV(valor), duracao + 400); // garante o número exato mesmo sem rAF
-    return () => { cancelAnimationFrame(raf); clearTimeout(fim); };
-  }, [vis, valor, duracao]);
-  // leitor de tela recebe sempre o valor exato; a animação é só visual
-  return <span ref={ref} className="num" aria-label={fmt(valor, formato)}><span aria-hidden>{fmt(vis ? v : 0, formato)}</span></span>;
+/** Número formatado. Mostra direto o valor exato (sem contagem animada). */
+export function CountUp({ valor, formato = "dec1" }: { valor: number; formato?: string; duracao?: number }) {
+  return <span className="num">{fmt(valor, formato)}</span>;
 }
 
 /** Barra que preenche ao entrar na tela (progress fill on viewport). */
@@ -157,6 +144,11 @@ const P: Record<string, string> = {
   desce: "M22 17 13.5 8.5l-5 5L2 7M16 17h6v-6",
   busca: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3",
   lista: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
+  assist: "M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z",
+  enviar: "M12 19V5M5 12l7-7 7 7",
+  fechar: "M6 6l12 12M18 6 6 18",
+  menu: "M4 7h16M4 12h16M4 17h16",
+  limpar: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
 };
 export const Icone = ({ n, t = 18 }: { n: keyof typeof P | string; t?: number }) => (
   <svg width={t} height={t} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={P[n]} /></svg>
@@ -173,12 +165,11 @@ export function BotaoTema() {
   );
 }
 
-/** Marca: ponto no meandro do rio (Penedo, à margem do São Francisco). */
+/** Marca: o ponto (a cidade) sobre o meandro do rio São Francisco, no azul dos azulejos e no ocre das fachadas. */
 export const Marca = ({ t = 34 }: { t?: number }) => (
   <svg width={t} height={t} viewBox="0 0 40 40" aria-hidden className="marca">
-    <rect x="1" y="1" width="38" height="38" rx="11" fill="url(#mg)" />
-    <path d="M7 27c5-6 9 2 14-4s8 0 12-5" fill="none" stroke="#06101F" strokeWidth="3" strokeLinecap="round" />
-    <circle cx="21" cy="13" r="4.2" fill="#06101F" />
-    <defs><linearGradient id="mg" x1="0" y1="0" x2="40" y2="40"><stop offset="0" stopColor="#7FB2FF" /><stop offset="1" stopColor="#F5B841" /></linearGradient></defs>
+    <rect width="40" height="40" rx="9" className="marca-fundo" />
+    <path d="M7 27c5-6 9 2 14-4s8 0 12-5" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" />
+    <circle cx="21" cy="12.5" r="4.4" fill="#F0B233" />
   </svg>
 );

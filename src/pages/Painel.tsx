@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { supabase, Indicador } from "../lib/supabase";
 import { useAuth } from "../auth";
-import { SeloId, publicos } from "../data/catalogo";
+import { Link } from "react-router-dom";
+import { SeloId } from "../data/catalogo";
 import { fmt, periodoCurto } from "../lib/formato";
 import { useCoresGrafico } from "../lib/tema";
-import CartaoResposta from "../components/Resposta";
-import { CabecalhoPagina, Icone, Reveal, Selo, Sparkline } from "../components/ui";
+import { ItemLeitura } from "../components/Kpi";
+import { indice, ordenar, SEV, usePainel } from "../lib/painel";
+import { CabecalhoPagina, Icone, Selo, Sparkline } from "../components/ui";
 
 interface Obs { indicador_id: number; periodo: string; valor: number; origem: string; atualizado_em: string }
 export const seloDaOrigem = (o: string): SeloId => (o === "manual" ? "registro" : o === "outro" ? "terceiros" : "oficial");
@@ -27,6 +29,7 @@ function leitura(serie: Obs[], unidade?: string | null) {
 export default function Painel() {
   const { profile } = useAuth();
   const cores = useCoresGrafico();
+  const { p: oficial } = usePainel();
   const [inds, setInds] = useState<Indicador[]>([]);
   const [obs, setObs] = useState<Obs[]>([]);
   const [sel, setSel] = useState<number | null>(null);
@@ -38,7 +41,10 @@ export default function Painel() {
       supabase.from("indicadores").select("*").order("nome"),
       supabase.from("observacoes").select("indicador_id,periodo,valor,origem,atualizado_em").is("territorio_id", null).order("periodo"),
     ]).then(([a, b]) => {
-      const d = (a.data ?? []) as Indicador[]; setInds(d); setObs((b.data ?? []) as Obs[]);
+      const o = (b.data ?? []) as Obs[], tem = new Set(o.map(x => x.indicador_id));
+      // quem já tem dado vem primeiro, e é o que abre selecionado
+      const d = ((a.data ?? []) as Indicador[]).sort((x, y) => Number(tem.has(y.id)) - Number(tem.has(x.id)));
+      setInds(d); setObs(o);
       if (d[0]) setSel(d[0].id); setCarregando(false);
     });
   }, []);
@@ -57,12 +63,37 @@ export default function Painel() {
   const comDado = inds.filter(i => porInd.has(i.id)).length;
   const frase = leitura(serie, ind?.unidade);
 
+  const blocoOficial = oficial && (() => {
+        const ix = indice(oficial), validas = oficial.leituras.filter(l => ix[l.i]);
+        const ruins = ordenar(oficial, validas.filter(l => SEV[l.sev].tom === "ruim"), true), boas = ordenar(oficial, validas.filter(l => SEV[l.sev].tom === "bom"), true);
+        return (
+          <section className="bloco-publico">
+            <div className="cab-secao"><h2>O que os dados oficiais mostram</h2><Link to="/dados/saude">Abrir o painel de dados oficiais</Link></div>
+            <div className="leituras">
+              <div>
+                <h3 className="leit-cab"><Icone n="alerta" t={20} /> Pede atenção <span>{ruins.length}</span></h3>
+                <ul className="lista-leit">{ruins.slice(0, 4).map(l => <ItemLeitura key={l.id} p={oficial} i={ix[l.i]} l={l} />)}</ul>
+              </div>
+              <div>
+                <h3 className="leit-cab bom"><Icone n="ok" t={20} /> Vai bem <span>{boas.length}</span></h3>
+                <ul className="lista-leit">{boas.slice(0, 4).map(l => <ItemLeitura key={l.id} p={oficial} i={ix[l.i]} l={l} />)}</ul>
+              </div>
+            </div>
+          </section>
+        );
+  })();
+
   return (
     <>
       <CabecalhoPagina titulo={`Olá, ${profile?.nome?.split(" ")[0] ?? "servidor"}`}
-        sub={carregando ? "Carregando os números…" : <>Aqui estão os números da cidade inteira. {comDado} de {inds.length} já têm dado.</>} />
+        sub={carregando ? "Carregando os números…" : <>Aqui estão os números da cidade inteira: os oficiais e os lançados pelas secretarias.</>} />
 
-      <p className="dica-box"><Icone n="info" t={20} /><span><b>Como usar:</b> escolha uma área, depois clique em um número. O gráfico e a explicação aparecem logo abaixo.</span></p>
+      {!carregando && comDado === 0 && blocoOficial}
+
+      <div className="cab-secao"><h2>Números das secretarias</h2>{!carregando && <span className="sub">{comDado} de {inds.length} já têm dado</span>}</div>
+      <p className="dica-box"><Icone n="info" t={20} /><span>{!carregando && comDado === 0
+        ? <><b>Ainda sem lançamentos.</b> Estes são os números que cada secretaria acompanha. Quando alguém registrar um valor em “Lançar dados”, ele aparece aqui com gráfico e histórico.</>
+        : <><b>Como usar:</b> escolha uma área, depois clique em um número. O gráfico e a explicação aparecem logo abaixo.</>}</span></p>
 
       {areas.length > 1 && (
         <div className="filtro-area" role="group" aria-label="Filtrar por área">
@@ -101,7 +132,7 @@ export default function Painel() {
                   <CartesianGrid stroke={cores.grade} vertical={false} />
                   <XAxis dataKey="periodo" tickFormatter={periodoCurto} stroke={cores.eixo} tickLine={false} axisLine={false} fontSize={13} />
                   <YAxis stroke={cores.eixo} tickLine={false} axisLine={false} fontSize={13} width={60} tickFormatter={(v: number) => fmt(v, "auto")} />
-                  <Tooltip contentStyle={{ background: cores.fundoTip, border: `1px solid ${cores.bordaTip}`, borderRadius: 10, color: cores.textoTip }}
+                  <Tooltip contentStyle={{ background: cores.fundoTip, border: `1px solid ${cores.bordaTip}`, borderRadius: 8, color: cores.textoTip }}
                     labelFormatter={(l: string) => periodoCurto(l)} formatter={(v: number) => [`${fmt(v, "auto")} ${ind.unidade ?? ""}`, "Valor"]} />
                   <Area dataKey="valor" stroke={cores.linha} strokeWidth={2} fill="url(#ga)" activeDot={{ r: 5 }} />
                 </AreaChart>
@@ -125,13 +156,7 @@ export default function Painel() {
         </section>
       )}
 
-      <section className="bloco-publico">
-        <Reveal className="cab-secao"><h2>Penedo pelos dados oficiais</h2><a href="/?assunto=pessoas#assuntos">Ver todos os assuntos →</a></Reveal>
-        <div className="respostas">
-          {["receitas", "mort_infantil", "ideb_ai", "dengue"].map(id => publicos.indicadores.find(i => i.id === id)).filter(Boolean)
-            .map(i => <CartaoResposta key={i!.id} ind={i!} />)}
-        </div>
-      </section>
+      {comDado > 0 && blocoOficial}
     </>
   );
 }

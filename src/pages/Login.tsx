@@ -31,8 +31,8 @@ export default function Login() {
   return (
     <div className="login">
       <aside className="login-arte">
-        <Link to="/" className="logo"><Marca /><span>Penedo <b>Inteligente</b></span></Link>
-        <div className="login-mapa"><Contorno geo={publicos.malha} w={480} h={380} /></div>
+        <Link to="/" className="logo"><Marca /><span>Penedo Inteligente</span></Link>
+        <div className="login-mapa"><Contorno geo={publicos.malha} w={480} h={340} grade={false} azulejo /></div>
         <div>
           <h2>Os números da Prefeitura de Penedo num só lugar</h2>
           <p>Dados das secretarias e dos órgãos oficiais, cada um com a origem e quem lançou.</p>
@@ -47,7 +47,7 @@ export default function Login() {
           {modo === "cadastrar" && <label>Nome<input value={nome} onChange={e => setNome(e.target.value)} required autoComplete="name" /></label>}
           <label>E-mail<input type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email" /></label>
           <label>Senha<input type="password" minLength={8} value={senha} onChange={e => setSenha(e.target.value)} required autoComplete={modo === "entrar" ? "current-password" : "new-password"} /></label>
-          <button className="btn btn-pri brilho largo" disabled={enviando}>{enviando ? "Aguarde…" : modo === "entrar" ? "Entrar" : "Cadastrar"}</button>
+          <button className="btn btn-pri largo" disabled={enviando}>{enviando ? "Aguarde…" : modo === "entrar" ? "Entrar" : "Cadastrar"}</button>
           {msg && <p className={`msg msg-${msg.tipo}`} role="status">{msg.txt}</p>}
           <p className="troca">{modo === "entrar" ? "Ainda não tem acesso?" : "Já tem conta?"}{" "}
             <button type="button" className="link" onClick={() => { setModo(modo === "entrar" ? "cadastrar" : "entrar"); setMsg(null); }}>{modo === "entrar" ? "Criar conta" : "Entrar"}</button></p>
